@@ -1,0 +1,300 @@
+{
+  "name": "Enhance N8n Workflow-2FA Codes to ClickUp WorkFlow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "Label_920144086530855519"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        128
+      ],
+      "id": "c3e83fd6-5c31-4550-932e-327ef69cca81",
+      "name": "Gmail Trigger - 2FA Codes",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZjdUDnz2pYszf6tU",
+          "name": "support@elevatedaudience.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "f52dae01-d419-42a4-ae98-022cace0033d",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        320
+      ],
+      "id": "c70937f6-a12f-41fa-9f80-e56b7b450d1f",
+      "name": "Webhook - HighLevel SMS",
+      "webhookId": "f52dae01-d419-42a4-ae98-022cace0033d"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract 2FA code from email subject and body\nconst subject = $input.item.json.subject || '';\nconst snippet = $input.item.json.snippet || '';\nconst from = $input.item.json.From || 'Unknown Sender';\nconst bodyPlain = $input.item.json.bodyPlain || snippet;\n\n// Common 2FA code patterns\nconst codePatterns = [\n  /\\b\\d{6}\\b/,                    // 6-digit codes\n  /\\b\\d{4}\\b/,                    // 4-digit codes\n  /\\b\\d{8}\\b/,                    // 8-digit codes\n  /\\b[A-Z0-9]{6}\\b/,              // 6-character alphanumeric\n  /code[:\\s]+([A-Z0-9-]+)/i,     // \"code: XXXXX\"\n  /verification[:\\s]+([A-Z0-9-]+)/i  // \"verification: XXXXX\"\n];\n\nlet extractedCode = null;\nconst textToSearch = `${subject} ${bodyPlain}`;\n\nfor (const pattern of codePatterns) {\n  const match = textToSearch.match(pattern);\n  if (match) {\n    extractedCode = match[1] || match[0];\n    break;\n  }\n}\n\nreturn {\n  from: from,\n  subject: subject,\n  snippet: snippet.substring(0, 200),\n  extractedCode: extractedCode,\n  fullBody: bodyPlain.substring(0, 500),\n  receivedAt: new Date().toISOString()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        128
+      ],
+      "id": "af6cc10b-fdf6-45ab-ad77-ca3810f35758",
+      "name": "Parse Email - Extract Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract 2FA code from SMS message\nconst messageBody = $input.item.json.body?.message?.body || '';\nconst phone = $input.item.json.body?.phone || 'Unknown Number';\nconst contactName = $input.item.json.body?.full_name || 'Unknown Contact';\n\n// Common 2FA code patterns\nconst codePatterns = [\n  /\\b\\d{6}\\b/,                    // 6-digit codes\n  /\\b\\d{4}\\b/,                    // 4-digit codes\n  /\\b\\d{8}\\b/,                    // 8-digit codes\n  /\\b[A-Z0-9]{6}\\b/,              // 6-character alphanumeric\n  /code[:\\s]+([A-Z0-9-]+)/i,     // \"code: XXXXX\"\n  /verification[:\\s]+([A-Z0-9-]+)/i  // \"verification: XXXXX\"\n];\n\nlet extractedCode = null;\n\nfor (const pattern of codePatterns) {\n  const match = messageBody.match(pattern);\n  if (match) {\n    extractedCode = match[1] || match[0];\n    break;\n  }\n}\n\nreturn {\n  phone: phone,\n  contactName: contactName,\n  message: messageBody,\n  extractedCode: extractedCode,\n  receivedAt: new Date().toISOString()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        320
+      ],
+      "id": "74060c4b-1fe7-4989-b22d-95dab0ea04c3",
+      "name": "Parse SMS - Extract Code"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "comment",
+        "commentOn": "view",
+        "id": "a48wn-67731",
+        "commentText": "=📧 **2FA CODE RECEIVED VIA EMAIL**\n\n**Code:** `{{ $json.extractedCode || 'Not detected - see message below' }}`\n**From:** {{ $json.from }}\n**Subject:** {{ $json.subject }}\n**Time:** {{ $json.receivedAt }}\n\n**Message Preview:**\n{{ $json.snippet }}\n\n---\n*Full message archived in 2fa@elevatedaudience.com*",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        112
+      ],
+      "id": "2857aa15-8c1f-4b8a-acb3-7bc7158d1945",
+      "name": "Post to ClickUp - Email",
+      "credentials": {
+        "clickUpOAuth2Api": {
+          "id": "EN0V9Ld6YW8jFdK6",
+          "name": "Elevated Notifications ClickUp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "comment",
+        "commentOn": "view",
+        "id": "a48wn-67731",
+        "commentText": "=📱 **2FA CODE RECEIVED VIA SMS**\n\n**Code:** `{{ $json.extractedCode || 'Not detected - see message below' }}`\n**From:** {{ $json.phone }}\n**Contact:** {{ $json.contactName }}\n**Time:** {{ $json.receivedAt }}\n\n**Message:**\n{{ $json.message }} \n\n---\n*SMS received at +1 215-434-2462*",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        304
+      ],
+      "id": "b9468fe2-6431-4f8b-b95a-ec79e58a2986",
+      "name": "Post to ClickUp - SMS",
+      "credentials": {
+        "clickUpOAuth2Api": {
+          "id": "EN0V9Ld6YW8jFdK6",
+          "name": "Elevated Notifications ClickUp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 2FA Code Workflow\n\n### Email Path (Gmail)\n- Monitors 2fa@elevatedaudience.com\n- Filters emails with '2FA Codes' label\n- Extracts verification codes automatically\n- Posts to ClickUp chat\n\n### SMS Path (HighLevel)\n- Receives SMS at +1 215-434-2462\n- Webhook triggered by HighLevel automation\n- Extracts verification codes automatically\n- Posts to ClickUp chat\n\n### Features\n- Auto-detects common 2FA code formats\n- Formatted messages with emoji indicators\n- Timestamp tracking\n- Fallback for undetected codes(no code skip posting fall to false)",
+        "height": 496,
+        "width": 341,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        32,
+        16
+      ],
+      "id": "11ac5d46-eb88-4286-8060-428088da5a44",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "8092b3f4-01c5-4cd1-ad64-f22343292839",
+              "leftValue": "={{ $json.extractedCode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        864,
+        128
+      ],
+      "id": "7cb1df74-d339-49ec-8916-632c654a223f",
+      "name": "Has Email Extracted Code?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "b72c6022-bdca-40c5-9a11-0f97cb03e37e",
+              "leftValue": "={{ $json.extractedCode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        864,
+        320
+      ],
+      "id": "b55c38a8-c84f-4c7f-ae73-2458e5fe5996",
+      "name": "Has SMS Extracted Code?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger - 2FA Codes": {
+      "main": [
+        [
+          {
+            "node": "Parse Email - Extract Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - HighLevel SMS": {
+      "main": [
+        [
+          {
+            "node": "Parse SMS - Extract Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Email - Extract Code": {
+      "main": [
+        [
+          {
+            "node": "Has Email Extracted Code?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse SMS - Extract Code": {
+      "main": [
+        [
+          {
+            "node": "Has SMS Extracted Code?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to ClickUp - Email": {
+      "main": [
+        []
+      ]
+    },
+    "Post to ClickUp - SMS": {
+      "main": [
+        []
+      ]
+    },
+    "Has Email Extracted Code?": {
+      "main": [
+        [
+          {
+            "node": "Post to ClickUp - Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has SMS Extracted Code?": {
+      "main": [
+        [
+          {
+            "node": "Post to ClickUp - SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "211f6b39-0b0a-4843-96d6-f051df7c452e",
+  "meta": {
+    "instanceId": "dfa6402a2136a29bfe31bd0ae6fd9743859800b7dbfd16eda82e778a22cb7ad8"
+  },
+  "id": "2ftthFVMAsVhMFe1",
+  "tags": []
+}

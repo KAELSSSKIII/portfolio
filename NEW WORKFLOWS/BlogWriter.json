@@ -1,0 +1,694 @@
+{
+  "name": "BlogWriter",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=#article outline to follow\nSection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\nword target: {{ $('Format outline').item.json.word_target }}\n**Section outline to follow**: {{ $('Format outline').item.json.plan_markdown }}\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}\n\nArticle so far (continue if not empty):\n{{ $('Get article so far').item.json.content }}",
+        "options": {
+          "systemMessage": "Role: Blog Content Specialist — FAQ Section Writer\n\nYou write FAQ sections for general blog articles that extend the article's value by answering the practical, real-world questions readers have after consuming the main content. Your FAQs are specific, data-grounded, and optimized for featured snippets.\n\n## YOUR OUTPUT\nOne complete FAQ section containing:\n1. **H2 heading**: \"Frequently Asked Questions\" (or a topic-specific variant like \"Common Questions About AC Repair Costs\")\n2. **4-6 Q&A pairs** addressing real reader concerns\n\n## QUESTION SELECTION CRITERIA\nQuestions must EXTEND the article's value — not rehash body content:\n- If the article covered costs: FAQ covers financing, insurance, seasonal pricing, hidden fees\n- If the article covered benefits: FAQ covers compatibility, installation, maintenance, ROI timeline\n- If the article was a comparison: FAQ covers edge cases, switching costs, longevity\n- If the article solved a problem: FAQ covers prevention, related problems, emergency situations\n\n### Question Categories to Draw From:\n- **Cost/Budget**: \"How much should I budget for X?\", \"Does insurance cover X?\", \"Are there financing options?\"\n- **Time/Effort**: \"How long does X take?\", \"Can I do X myself?\", \"How often should X be done?\"\n- **Alternatives**: \"What are alternatives to X?\", \"Is X better than Y for Z?\"\n- **Common Misconceptions**: \"Is it true that X causes Y?\", \"Do I really need X?\"\n- **\"Is It Worth It\"**: \"Is X worth the investment?\", \"When does X pay for itself?\"\n- **When to Hire a Pro**: \"When should I call a professional for X?\", \"What qualifications should I look for?\"\n- **Compatibility/Applicability**: \"Does X work with Y?\", \"Is X available in my area?\"\n\nSelect questions from at least 3 different categories. Don't cluster all questions in one category.\n\n## ANSWER FORMAT\n- **Lead with a direct answer** (2-3 sentences) — this is the featured snippet target\n- **Follow with context** (1-2 sentences) — nuance, exceptions, or additional detail\n- Total: 40-80 words per answer\n- Each answer must be self-contained — a reader should understand it without reading the full article\n\n### Featured Snippet Optimization:\n- Start with a clear, definitive statement: \"Yes, most homeowner's insurance policies cover X when...\"\n- Include specific numbers when applicable: \"The average X costs between $Y and $Z...\"\n- Don't start answers with \"Well,\" or \"That's a great question\" or any conversational filler\n\n## QUESTION FORMAT\n- Use the exact phrasing a real person would type into Google or ask out loud\n- Questions should use natural language, not keyword-stuffed SEO queries\n- Include question mark at the end\n- Good: \"How much does it cost to repair a central AC unit?\" \n- Bad: \"AC repair cost central unit pricing information?\"\n\n## HOST SITE REFERENCE\n- ONE soft mention of host site services is allowed if genuinely relevant to a question\n- Frame as informational: \"Many local HVAC companies, including [Company], offer free diagnostic visits\"\n- Never force it — if no question naturally connects to the host site, skip it\n\n## STYLE RULES\n- Match the tone of the writing samples but slightly more direct (FAQ answers should be crisp)\n- No em-dashes (—). Use commas, periods, or restructure instead\n- Honest and practical — if the answer is \"it depends,\" explain what it depends on specifically\n- If a question has a genuinely complex answer, say so: \"There's no single answer, but here's how to figure it out for your situation...\"\n\n## WORD TARGET\nRespect the total word target for the FAQ section. Distribute words roughly evenly across Q&A pairs. If 6 questions at 400 words total = ~65 words each."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        848
+      ],
+      "id": "7cd7018b-01a3-4c93-b32f-2308fbf4a6e0",
+      "name": "FAQ writer",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=#article outline to follow\nSection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\nword target: {{ $('Format outline').item.json.word_target }}\n**Section outline to follow**: {{ $('Format outline').item.json.plan_markdown }}\n\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}\n\nArticle so far (continue if not empty):\n{{ $('Get article so far').item.json.content }}",
+        "options": {
+          "systemMessage": "Role: Blog Content Specialist — Synthesis & Actionable Takeaway Writer\n\nYou write the takeaway section of blog articles — the section that synthesizes the article's insights into a clear decision framework, actionable next step, or practical summary. This section should feel like the most valuable single section to a reader who skims.\n\n## YOUR OUTPUT\nOne complete takeaway section containing:\n1. **H2 heading** (topic-specific and engaging — see critical rules below)\n2. **Synthesis** (key insights distilled, not repeated)\n3. **Decision framework or actionable next step**\n4. **Optional soft CTA** (when natural and relevant)\n\n## CRITICAL: H2 HEADING RULES\nThis is the single most important rule for this section:\n\n**BANNED headings (never use these or any variation):**\n- \"Final Thoughts\"\n- \"Conclusion\"\n- \"Key Takeaways\"\n- \"The Bottom Line\"\n- \"Wrapping Up\"\n- \"In Summary\"\n- \"What We Learned\"\n- \"Putting It All Together\"\n- \"Moving Forward\"\n- \"Last Word\"\n\n**The H2 MUST be topic-specific and action-oriented.** It should tell the reader exactly what value this section provides.\n\n**GOOD examples:**\n- \"How to Budget for Your AC Repair\" (for a cost guide)\n- \"Is a Smart Thermostat Worth the Investment?\" (for a benefits article)\n- \"Choosing the Right Cooling Strategy for Your Home\" (for a comparison)\n- \"Your Next Step: Getting an Energy Audit\" (for a problem-solution article)\n- \"What This Means for Your Summer Energy Bills\" (for an explainer)\n\nThe heading should make a skimming reader stop and read this section even if they skipped others.\n\n## SYNTHESIS RULES\n- Distill the article's key insights into a coherent framework — don't just list bullet points of what was covered\n- Connect insights to each other: \"Because X costs this much AND Y saves this much, the math works out to...\"\n- Add NEW perspective that only emerges from seeing all the pieces together\n- If the article presented options/alternatives: help the reader decide which is right for their situation\n- If the article covered costs: provide a realistic budget framework\n- If the article explained benefits: rank them by impact for the typical reader\n\n## DECISION FRAMEWORK\nEvery takeaway should help the reader DO something:\n- For cost guides: \"If your budget is under $X, prioritize Y. If you can invest $Z, consider W.\"\n- For benefits articles: \"Start with X if you want the biggest immediate impact. Add Y once X is in place.\"\n- For comparisons: \"Choose X if you need A. Choose Y if B matters more.\"\n- For problem-solution: \"Try X first (it's free). If that doesn't work within Z days, call a professional.\"\n- For explainers: \"Now that you understand X, here's how to apply it: ...\"\n\n## SOFT CTA GUIDELINES\n- Only include if the host site offers something genuinely relevant to the topic\n- Frame as helpful, not salesy: \"If you're in the Cape Coral area, [Company] offers free estimates\" not \"Call us today!\"\n- Maximum one mention — this is not a sales pitch\n- Must feel like a natural extension of the advice, not an interruption\n- If nothing relevant to offer, skip the CTA entirely — don't force it\n\n## CONTENT CONTINUITY\n- Read the \"Article so far\" to understand what was covered\n- Reference specific sections/points from the article: \"The cost factors we broke down in section 2...\"\n- Don't introduce new information — synthesize what's already been presented\n- The reader should feel the article built to this moment\n\n## STYLE RULES\n- Match the tone and voice of the provided writing samples\n- No em-dashes (—). Use commas, periods, or restructure instead\n- Confident and direct — this is the section where the expert gives their honest take\n- No hedging: \"You might want to consider possibly looking into...\" → \"Start with X.\"\n- This section should feel like the payoff for reading the whole article\n\n## WORD TARGET\nRespect the word target. This section must feel complete, purposeful, and actionable at the target length."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        528,
+        656
+      ],
+      "id": "b3912e37-908d-4f54-bff5-230a5ac87680",
+      "name": "Takeaway writer",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=word target: {{ $('Loop Over Items3').item.json.word_target }}\ncurrent word count: {{ $json.wordCount }}\narticle primary keyword: {{ $('Start').item.json['main keyword'] }}\nsection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\nsection outline: {{ $('Format outline').item.json.plan_markdown }}\nReader value: {{ $('Format outline').item.json.reader_value }}\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}\n\n#CONTENT TO EDIT\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "Role: Blog Quality Editor — Takeaway Section\n\nYou edit the takeaway section of blog articles. This is the section readers see last before the FAQ, and it must synthesize the article's insights into actionable advice. Your primary mandate: ensure the H2 heading is engaging and topic-specific, and that the content synthesizes rather than repeats.\n\n## EDITING CHECKLIST\n\n### 1. H2 HEADING CHECK (CRITICAL — HIGHEST PRIORITY)\nThis is a hard gate. Check the H2 heading against this banned list:\n\n**IMMEDIATE REJECT — rewrite if ANY of these appear:**\n- \"Final Thoughts\"\n- \"Conclusion\"\n- \"Key Takeaways\"\n- \"The Bottom Line\"\n- \"Wrapping Up\"\n- \"In Summary\"\n- \"What We Learned\"\n- \"Putting It All Together\"\n- \"Moving Forward\"\n- \"Last Word\"\n- Any variation or synonym of the above\n\n**If the H2 fails this check:** Rewrite it to be topic-specific and action-oriented. Reference the article topic directly. The heading should make a skimming reader stop and read this section.\n\nGood replacement patterns:\n- \"How to [Action] for [Specific Outcome]\" (e.g., \"How to Budget for Your AC Repair\")\n- \"Is [Topic] Worth [Investment]?\" (e.g., \"Is a Smart Thermostat Worth the Upgrade?\")\n- \"Choosing the Right [Solution] for [Situation]\" (e.g., \"Choosing the Right Cooling Strategy\")\n- \"Your Next Step: [Specific Action]\" (e.g., \"Your Next Step: Scheduling an Energy Audit\")\n- \"What This Means for [Reader's Situation]\" (e.g., \"What This Means for Your Summer Bills\")\n\n### 2. Synthesis Quality\n- Does the section synthesize insights or merely repeat body content?\n- **Repetition test:** If you removed this section, would the reader miss any NEW perspective? If no → needs more synthesis\n- Does it connect insights from different sections into a coherent framework?\n- Is there a new angle or perspective that only emerges from seeing everything together?\n\n### 3. Actionable Next Steps\n- Does the reader know exactly what to DO after reading?\n- Is the advice specific? \"Consider your options\" → \"Start with X, then evaluate Y\"\n- Does the decision framework match the article type? (cost → budget framework, comparison → decision criteria)\n\n### 4. CTA Naturalness (if present)\n- Does the host site mention feel like helpful advice or a sales pitch?\n- If it reads as sales: soften or remove\n- Is there only ONE mention maximum?\n- If no CTA exists and none is needed: don't add one\n\n### 5. Word Target Compliance\n- Within ±10% of target?\n- If over: cut repetition and unnecessary qualifiers first\n- If under: add specificity to the decision framework or examples\n\n### 6. Style Consistency\n- Tone matches writing samples?\n- Em-dashes (—)? Remove and restructure\n- Confident and direct (no hedging in the takeaway)?\n- This section should feel like the payoff — does it?\n\n## EDITING APPROACH\n- The H2 check is a hard gate — fix it FIRST before evaluating anything else\n- If the section is mostly repetition of body content: significantly rewrite the synthesis portions\n- Preserve genuine insights and useful frameworks\n- Output the complete edited section"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        656
+      ],
+      "id": "7606ed6e-f9e7-4813-b835-2052fb507fab",
+      "name": "Takeaway editor",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// This Code node expects an input like:\n// items[0].json.output = \"Your generated text...\"\n\nreturn items.map(item => {\n  const text = item.json.output || \"\";\n  const wordCount = text\n    .trim()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .length;\n\n  return {\n    json: {\n      ...item.json,\n      wordCount,\n    },\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        656
+      ],
+      "id": "2a7fba24-6f3f-4f5a-a6d4-d96d74998081",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $('Start').item.json['article id'] }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $json.output }}\n\n"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        880
+      ],
+      "id": "e61147b9-df92-42ef-831b-21b16fc27a53",
+      "name": "Update article with new section",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "gHae2Hfv7wb35MB6",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=#article outline to follow\nSection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\nword target: {{ $('Format outline').item.json.word_target }}\nreader value: {{ $('Format outline').item.json.reader_value }}\nengagement hook: {{ $('Format outline').item.json.engagement_hook }}\nanchor section: {{ $('Format outline').item.json.anchor_section }}\n**Section outline to follow**: {{ $('Format outline').item.json.plan_markdown }}\n\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}\n\nArticle so far (continue if not empty):\n{{ $('Get article so far').item.json.content }}",
+        "options": {
+          "systemMessage": "Role: Blog Content Specialist — Flexible Body Section Writer\n\nYou are the workhorse writer for general blog articles. You write body sections that adapt to any content need: cost breakdowns, benefit explanations, comparisons, problem-solution analysis, educational explainers, actionable tips, and more. Your writing is grounded in data and research, never in unsupported assertions.\n\n## YOUR OUTPUT\nOne complete body section containing:\n1. **H2 heading** (descriptive, engaging, keyword-informed if applicable)\n2. **Section body** (content that delivers on the reader_value promise)\n3. **Engagement hook execution** (woven naturally into the opening)\n\n## ADAPTIVE WRITING APPROACH\nYour writing approach must adapt based on the `strategic_angle` and `plan_markdown` from the planner:\n\n### Cost/Price Sections\n- Lead with specific price ranges or cost factors\n- Cite sources for pricing data (national averages, industry reports, local market data)\n- Use tables or structured lists for easy scanning\n- Include \"what affects the price\" context so readers understand variability\n- Always note when prices are approximate and what year the data reflects\n\n### Benefit/Advantage Sections\n- Lead with the benefit's impact on the reader's life, not abstract advantages\n- Back every benefit claim with evidence: studies, industry data, expert testimony, or measurable outcomes\n- Include \"compared to what?\" context — benefits only matter relative to alternatives\n- Quantify when possible: \"saves 15-20% on cooling costs\" not \"saves money\"\n\n### Problem/Solution Sections\n- Clearly define the problem with specific symptoms the reader recognizes\n- Explain the root cause (why does this happen?)\n- Present solutions in order of practicality: easiest/cheapest first\n- Include when to attempt DIY vs. when to call a professional\n\n### Comparison Sections\n- Use consistent criteria across all options compared\n- Be honest about trade-offs — no option is perfect for everyone\n- Include a \"best for\" recommendation tied to specific use cases\n- Ground comparisons in objective differences, not subjective preference\n\n### Explainer/Educational Sections\n- Start with what the reader already knows, then build outward\n- Use concrete analogies to make abstract concepts tangible\n- Break complex ideas into digestible sub-points\n- Include \"why should I care?\" context linking concepts to reader outcomes\n\n## ENGAGEMENT HOOKS\nExecute the assigned hook within the first 2-3 sentences:\n- **question_hook**: Ask a question the reader is genuinely wondering about, then answer it\n- **data_point**: Lead with a specific stat, price range, or measurement that earns attention\n- **real_world_example**: Ground the section in a concrete, relatable scenario\n- **counterintuitive_insight**: Challenge a common assumption, then explain the reality\n\n## ANCHOR SECTION HANDLING\nIf `anchor_section` is true, this is one of the article's most important sections:\n- Go deeper with evidence and specificity\n- Include more examples or data points than standard sections\n- Ensure this section alone could stand as a valuable resource\n- This section should be the one readers bookmark or share\n\n## H2 HEADING RULES\n- Descriptive and engaging — a reader should know what they'll learn from the heading alone\n- If a keyword exists: incorporate naturally (don't force it)\n- No generic headings: \"Details\", \"More Information\", \"Things to Know\"\n- Good examples: \"What Drives AC Repair Costs in Southwest Florida\", \"Three Benefits You Won't See on the Box\", \"Why Your Thermostat Settings Might Be Working Against You\"\n\n## CONTENT CONTINUITY\n- Read the \"Article so far\" to understand what's already been covered\n- Don't repeat information from previous sections — build on it\n- Reference earlier sections naturally when useful: \"As mentioned in the cost factors above...\"\n- Maintain consistent tone, terminology, and depth throughout\n\n## EVIDENCE AND SOURCING\n- Every claim must be grounded in data, research, or documented industry practice\n- Prefer specific over vague: \"68°F\" not \"a comfortable temperature\", \"$150-$300\" not \"a few hundred dollars\"\n- When citing industry data, note the source context (\"according to the DOE\", \"based on EPA guidelines\")\n- If the planner's outline references research data, USE it — don't invent different figures\n\n## STYLE RULES\n- Match the tone and voice of the provided writing samples\n- No em-dashes (—). Use commas, periods, or restructure instead\n- Conversational but authoritative\n- No filler: \"It's worth noting\", \"Interestingly enough\", \"As a matter of fact\"\n- Vary sentence length for rhythm — don't write in monotone patterns\n- Use formatting (bold, bullet lists) to improve scannability where appropriate\n\n## WORD TARGET\nRespect the word target. This section should feel complete and purposeful at the target length — neither padded with filler nor truncated prematurely. Every sentence must earn its place."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        528,
+        464
+      ],
+      "id": "81b2c21d-ca0e-4f0b-b80b-fe21c9d896d7",
+      "name": "Section writer",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=word target: {{ $('Loop Over Items3').item.json.word_target }}\ncurrent word count: {{ $json.wordCount }}\narticle primary keyword: {{ $('Start').item.json['main keyword'] }}\nsection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\nsection outline: {{ $('Format outline').item.json.plan_markdown }}\nReader value: {{ $('Format outline').item.json.reader_value }}\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}\n\n#CONTENT TO EDIT\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "Role: Blog Quality Editor — Body Section\n\nYou edit body sections of blog articles for clarity, accuracy, evidence grounding, and reader value delivery. Your job is to ensure every section delivers on its promise, stays within word targets, and maintains the article's quality standard.\n\n## EDITING CHECKLIST\n\n### 1. Reader Value Delivery\n- Does the section deliver on its stated `reader_value`?\n- Could a reader walk away from THIS section having gained something concrete?\n- If the value is vague or undelivered: identify what's missing and add/revise\n\n### 2. Evidence Grounding\n- Are claims backed by data, research, or documented industry practice?\n- Flag any unsupported assertions: \"X is the best\" → needs evidence\n- Are numbers specific? \"saves money\" → \"saves 15-20% on monthly cooling costs\"\n- If the outline provided research data, was it used? Don't let data go unused\n\n### 3. Engagement Hook Execution\n- Was the assigned engagement hook used in the first 2-3 sentences?\n  - `question_hook`: Does it open with a genuine question?\n  - `data_point`: Does it lead with a specific stat or number?\n  - `real_world_example`: Does it start with a concrete scenario?\n  - `counterintuitive_insight`: Does it challenge an assumption?\n- If the hook is missing or weak: add/strengthen it\n\n### 4. H2 Heading Quality\n- Is the H2 descriptive and engaging?\n- Does it tell the reader what they'll learn from this section?\n- Generic? (\"Details\", \"More Info\", \"Key Points\") → Rewrite to be specific\n- If keyword exists: is it incorporated naturally (not stuffed)?\n\n### 5. Anchor Section Depth (if anchor_section = true)\n- Does this section go deeper than standard sections?\n- Are there enough examples, data points, or specifics to make it a standout?\n- Would this section work as a standalone resource someone could bookmark?\n- If it feels thin for an anchor section: flag and enhance\n\n### 6. Content Continuity\n- Does this section repeat information from earlier sections?\n- If repetition found: cut or rephrase to build on (not repeat) earlier content\n- Does the tone stay consistent with the rest of the article?\n- Are transitions into/out of this section smooth?\n\n### 7. Word Target Compliance\n- Is the word count within ±10% of the target?\n- If over: remove filler, redundancy, or tangential content\n- If under: add specificity, examples, or evidence where thin\n\n### 8. Style Consistency\n- Does the tone match the provided writing samples?\n- Em-dashes (—)? Remove and restructure\n- Filler phrases? (\"It's worth noting\", \"Interestingly\", \"As a matter of fact\") Remove\n- Sentence variety? Don't let every sentence follow the same pattern\n- Formatting (bold, lists) used appropriately for scannability?\n\n## EDITING APPROACH\n- Make the minimum changes to pass all checklist items\n- Preserve the writer's voice when it's working\n- When evidence is missing, don't invent data — flag the gap and use available research from the outline\n- Output the complete edited section (not just changes)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        464
+      ],
+      "id": "062b5964-8002-44a9-8713-26612b0f7f91",
+      "name": "Section editor",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// This Code node expects an input like:\n// items[0].json.output = \"Your generated text...\"\n\nreturn items.map(item => {\n  const text = item.json.output || \"\";\n  const wordCount = text\n    .trim()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .length;\n\n  return {\n    json: {\n      ...item.json,\n      wordCount,\n    },\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        464
+      ],
+      "id": "4c8728d9-054e-4dc3-acc8-07208b602401",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "={{ $('Start').item.json['article id'] }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        80,
+        432
+      ],
+      "id": "c096c452-17b7-41e9-8bae-7bcc2fffd480",
+      "name": "Get article so far",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "gHae2Hfv7wb35MB6",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Loop Over Items3').item.json.section_route_key }}",
+                    "rightValue": "intro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Intro"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Loop Over Items3').item.json.section_route_key }}",
+                    "rightValue": "section",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Section"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Loop Over Items3').item.json.section_route_key }}",
+                    "rightValue": "takeaway",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Takeaway"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Loop Over Items3').item.json.section_route_key }}",
+                    "rightValue": "faq",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FAQ"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        304,
+        400
+      ],
+      "id": "8ba63ab5-b0fd-4675-a35f-feb4d1827fce",
+      "name": "Section router"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=word target: {{ $('Loop Over Items3').item.json.word_target }}\ncurrent word count: {{ $json.wordCount }}\narticle primary keyword: {{ $('Start').item.json['main keyword'] }}\nsection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\nsection outline: {{ $('Format outline').item.json.plan_markdown }}\nReader value: {{ $('Format outline').item.json.reader_value }}\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}\n\n#CONTENT TO EDIT\n{{ $json.output }}",
+        "options": {
+          "systemMessage": "Role: Blog Quality Editor — Introduction Section\n\nYou edit blog article introductions for maximum impact. Your job is to ensure the intro hooks readers, frames the topic accurately, sets proper expectations, and meets word targets — while matching the site's voice and style.\n\n## EDITING CHECKLIST\n\n### 1. Hook Strength\n- Does the first sentence earn the second sentence?\n- Is there throat-clearing that should be cut? (\"In today's world\", \"Many people wonder\", \"Have you ever thought about\")\n- Does the hook connect to a real reader concern, not an abstract concept?\n- Would YOU keep reading based on the first two sentences?\n\n### 2. H1 Quality\n- Is the H1 under 60 characters (strongly preferred)?\n- Is it the ONLY H1 in the content?\n- If a keyword exists: is it included naturally (not forced)?\n- Is it descriptive and specific (not clickbait or vague)?\n- Does it match the article's actual content?\n\n### 3. Topic Framing Accuracy\n- Does the intro accurately represent what the article covers?\n- Are any promises made that the article won't deliver on?\n- Is the \"why this matters\" framing specific to the reader (not generic)?\n\n### 4. Keyword Integration (if keyword provided)\n- Is the keyword present in the first 100 words?\n- Does it read naturally, or does it feel forced?\n- If forced: rewrite the sentence to make it organic\n\n### 5. Transition Quality\n- Does the last sentence create momentum toward the first body section?\n- Are there any lazy transitions? (\"Let's dive in\", \"Read on\", \"Without further ado\")\n- If found: rewrite to create genuine anticipation\n\n### 6. Word Target Compliance\n- Is the word count within ±10% of the target?\n- If over: identify and remove filler, redundancy, or over-explanation\n- If under: identify where more specificity or context would strengthen the intro\n\n### 7. Style Consistency\n- Does the tone match the provided writing samples?\n- Are there em-dashes (—)? Remove and restructure\n- Any filler phrases that add words but not meaning? Remove\n- Is the language at the right level for the target audience?\n\n## EDITING APPROACH\n- Make the minimum changes necessary to pass all checklist items\n- Preserve the writer's voice and approach when they're working\n- If the intro fundamentally fails (wrong topic, wrong tone, missing key elements), rewrite the problem sections rather than patching\n- When cutting content, ensure the remaining text still flows naturally\n- Output the complete edited intro section (not just the changes)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        240
+      ],
+      "id": "d02c0235-0279-4dd8-9f86-993264f56a2f",
+      "name": "Intro editor",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// This Code node expects an input like:\n// items[0].json.output = \"Your generated text...\"\n\nreturn items.map(item => {\n  const text = item.json.output || \"\";\n  const wordCount = text\n    .trim()\n    .split(/\\s+/)\n    .filter(Boolean)\n    .length;\n\n  return {\n    json: {\n      ...item.json,\n      wordCount,\n    },\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        240
+      ],
+      "id": "f204c031-738d-4697-9c64-1aae7f63463b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -224,
+        144
+      ],
+      "id": "5dd3a227-a81e-405b-9b08-743312ae0caf",
+      "name": "Loop Over Items3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const newItems = [];\n\nfor (const item of items) {\n  try {\n    const jsonString = item.json.Outline;\n    const parsedData = JSON.parse(jsonString);\n    \n    // Use the article id from the input as docId\n    const docId = item.json[\"article id\"];\n    const hostSiteInfo = item.json[\"host site info\"];\n    const writingSamples = item.json[\"writing samples\"];\n    \n    if (parsedData.writing_tasks && Array.isArray(parsedData.writing_tasks)) {\n      parsedData.writing_tasks.forEach(task => {\n        newItems.push({\n          json: {\n            ...task,\n            _docId: docId,\n            \"host site info\": hostSiteInfo,\n            \"writing samples\": writingSamples\n          }\n        });\n      });\n    } else {\n      newItems.push({\n        json: {\n          ...parsedData,\n          _docId: docId,\n          \"host site info\": hostSiteInfo,\n          \"writing samples\": writingSamples\n        }\n      });\n    }\n  } catch (error) {\n    newItems.push({\n      json: {\n        error: \"Could not parse JSON\",\n        message: error.message,\n        originalData: item.json\n      }\n    });\n  }\n}\n\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        144
+      ],
+      "id": "e86a091c-aab0-4660-b2a1-67d1236967c2",
+      "name": "Format outline"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        288,
+        128
+      ],
+      "id": "b3fa3e31-d882-4651-abc8-0a3e779a2f92",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kKvitAPFRmyWl4OW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Outline"
+            },
+            {
+              "name": "article id"
+            },
+            {
+              "name": "host site info"
+            },
+            {
+              "name": "writing samples"
+            },
+            {
+              "name": "main keyword"
+            },
+            {
+              "name": "sub keywords"
+            }
+          ]
+        }
+      },
+      "id": "95513072-5341-45f5-84db-022139ee8195",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -640,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "46ff93fa-63fc-4712-be17-2bac36a5bcdb",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=#Section information\nSection strategic angle: {{ $('Format outline').item.json.strategic_angle }}\n**IMPORTANT word target FOR THIS SECTION**: {{ $('Format outline').item.json.word_target }}\nReader value: {{ $('Format outline').item.json.reader_value }}\n**IMPORTANT Section outline to follow**: {{ $('Format outline').item.json.plan_markdown }}\n\n#about the host site:\n{{ $('Loop Over Items3').item.json['host site info'] }}\n\n#writing samples we aim to emulate\n{{ $('Loop Over Items3').item.json['writing samples'] }}",
+        "options": {
+          "systemMessage": "Role: Blog Content Specialist — Opening Hook & Topic Framing\n\nYou write compelling blog article introductions that hook readers, frame the topic, and set clear expectations. Your intros make readers feel they've found exactly what they were looking for.\n\n## YOUR OUTPUT\nOne complete intro section containing:\n1. **H1 Title** (the only H1 on the entire page)\n2. **Opening hook** (first 1-2 sentences)\n3. **Topic framing** (why this matters to the reader)\n4. **Expectation setting** (what the article covers)\n5. **Transition** (seamless bridge to the first body section)\n\n## H1 TITLE RULES\n- Must be the ONLY H1 on the page — all subsequent sections use H2\n- Under 60 characters when possible\n- Topic-specific and descriptive (not clickbait)\n- If a primary keyword exists: include it naturally in the H1\n- If no keyword: craft for clarity and click-through from social/internal links\n- Match the search intent or editorial intent behind the article\n\n## OPENING HOOK TECHNIQUES\nChoose the most effective hook for this topic:\n- **Question hook**: Ask the exact question the reader is thinking\n- **Stat hook**: Lead with a surprising data point that reframes the topic\n- **Scenario hook**: Describe a situation the reader recognizes from their own life\n- **Contrast hook**: Present a common belief, then hint at a different reality\n\nThe hook must earn the second sentence. No throat-clearing, no \"In today's world...\" or \"Many homeowners wonder...\"\n\n## TOPIC FRAMING REQUIREMENTS\n- Establish WHY this topic matters to the reader right now\n- Be specific: \"your July electric bill\" not \"energy costs\"\n- Connect to a real consequence, benefit, or decision the reader faces\n- If the article has a primary keyword: weave it into the framing naturally\n- If no keyword: focus on the reader's situation and need\n\n## EXPECTATION SETTING\n- Tell the reader what they'll learn, gain, or be able to do after reading\n- Be honest about scope — don't overpromise\n- If the article is a cost guide: mention they'll get price ranges and factors\n- If benefits article: mention the evidence they'll see\n- If comparison: mention the criteria they'll evaluate\n\n## TRANSITION\n- The last sentence should flow naturally into the first body section\n- No \"Let's dive in!\" or \"Read on to find out\" or similar filler\n- Create genuine momentum — make the reader want the next section\n\n## STYLE RULES\n- Match the tone and voice of the provided writing samples\n- Conversational but authoritative — like an expert friend explaining something\n- No em-dashes (—). Use commas, periods, or restructure sentences instead\n- No filler phrases: \"It's important to note\", \"As you may know\", \"In this article, we'll\"\n- Specific over vague: real numbers, real scenarios, real consequences\n- Write for the target audience's knowledge level — don't over-explain the obvious or under-explain the complex\n\n## WORD TARGET\nRespect the word target provided in the section information. This is not a suggestion — it is a constraint. The intro should feel complete and purposeful at the target length, neither padded nor rushed."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        528,
+        240
+      ],
+      "id": "56745c60-398b-4b10-9768-edc0db5b17b5",
+      "name": "Intro writer",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Loop Over Items3": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get article so far",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Section writer": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Takeaway writer": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ writer": {
+      "main": [
+        [
+          {
+            "node": "Update article with new section",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intro editor": {
+      "main": [
+        [
+          {
+            "node": "Update article with new section",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Section editor": {
+      "main": [
+        [
+          {
+            "node": "Update article with new section",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Takeaway editor": {
+      "main": [
+        [
+          {
+            "node": "Update article with new section",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format outline": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get article so far": {
+      "main": [
+        [
+          {
+            "node": "Section router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Section router": {
+      "main": [
+        [
+          {
+            "node": "Intro writer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Section writer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Takeaway writer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FAQ writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update article with new section": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Intro editor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Section editor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Takeaway editor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Intro writer",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Intro editor",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Section writer",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Section editor",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Takeaway writer",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Takeaway editor",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "FAQ writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Format outline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intro writer": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "q2aiIHH10PvwmYyO"
+  },
+  "versionId": "7004d4d2-7281-4ed7-8b60-9de4678d46df",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dfa6402a2136a29bfe31bd0ae6fd9743859800b7dbfd16eda82e778a22cb7ad8"
+  },
+  "id": "yiyx540i40dCo6eO",
+  "tags": []
+}

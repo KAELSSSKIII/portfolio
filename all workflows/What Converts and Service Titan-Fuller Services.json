@@ -1,0 +1,1409 @@
+{
+  "name": "What Converts and Service Titan-Fuller Services",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wc/lead",
+        "options": {}
+      },
+      "id": "d1fc15c2-84dc-432f-bc8e-fb36d4aa4c65",
+      "name": "WC Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        3344,
+        320
+      ],
+      "webhookId": "wc-lead-webhook-001"
+    },
+    {
+      "parameters": {
+        "functionCode": "const q = $json.query ?? {};\nconst body = $json.body ?? {};\nconst lead = { ...q, ...body };\n\n// WC lead ID is REQUIRED\nif (!lead.lead_id) {\n  throw new Error('Missing WC lead_id');\n}\n\n// FIXED: Improved phone normalization\nconst normalizePhone = (phone) => {\n  if (!phone) return null;\n  const digits = phone.replace(/\\D/g, '');\n  // If it's 11 digits starting with 1, remove the 1\n  if (digits.length === 11 && digits[0] === '1') {\n    return digits.substring(1);\n  }\n  // Only return if we have a valid 10-digit number\n  return digits.length === 10 ? digits : null;\n};\n\n// Raw phone from WC (if present)\nconst rawPhone =\n  lead.contact_phone ||\n  lead.phone ||\n  lead.phone_number ||\n  lead.caller_number ||\n  null;\n\nconst normalizedPhone = normalizePhone(rawPhone);\n\n// FIXED: Normalize email (trim and lowercase)\nconst normalizedEmail = lead.contact_email ? lead.contact_email.trim().toLowerCase() : null;\n\nreturn [{\n  json: {\n    // WhatConverts IDs\n    whatconverts_lead_id: lead.lead_id.toString(),\n    tenant_id: lead.account_id || null,\n    Internal_Id: lead.profile_id || null,\n    \n    // Account/Profile Info\n    account_name: lead.account || '',\n    profile_name: lead.profile || '',\n    \n    // Contact Information - FIXED: Store both raw and normalized\n    name: lead.contact_name || '',\n    company_name: lead.contact_company_name || '',\n    line1: '',\n    City: '',\n    state: '',\n    zip: '',\n    phone_number: rawPhone,\n    phone_normalized: normalizedPhone,\n    email: normalizedEmail,\n    \n    // Lead Source Tracking\n    source: (lead.lead_source || '').trim(),\n    medium: (lead.lead_medium || '').trim(),\n    campaign: '',\n    channel: '',\n    gclid: null,\n    lead_url: lead.lead_url || '',\n    \n    // Lead Metadata\n    lead_type: lead.lead_type || null,\n    lead_status: lead.lead_status || null,\n    lead_state: lead.lead_state || null,\n    lead_score: lead.lead_score || null,\n    quotable: lead.quotable || null,\n    quote_value: lead.quote_value || null,\n    sales_value: lead.sales_value || null,\n    trigger: lead.trigger || null,\n    \n    // Device/Browser Info\n    operating_system: lead.operating_system || '',\n    browser: lead.browser || '',\n    device_type: lead.device_type || '',\n    device_make: lead.device_make || '',\n    \n    // Timestamps\n    lead_created_at: lead.date_created || new Date().toISOString(),\n    \n    // Matching fields\n    match_status: 'pending',\n    retry_count: 0,\n    last_match_attempt: null,\n    servicetitan_customer_id: null,\n    is_flagged: false,\n    \n    // Debug payload\n    raw_wc_payload: JSON.stringify(lead)\n  }\n}];\n"
+      },
+      "id": "61ef26e4-c90f-44ac-a91d-6c055a459191",
+      "name": "Normalize Lead Data",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        3856,
+        336
+      ],
+      "continueOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  id,\n  whatconverts_lead_id,\n  tenant_id,\n  Internal_Id,\n  name,\n  line1,\n  City,\n  state,\n  zip,\n  phone_normalized,\n  email,\n  retry_count,\n  lead_created_at\nFROM leads \nWHERE match_status = 'unmatched' \n  AND retry_count < 25\n  AND is_flagged = false\n  AND lead_created_at > NOW() - INTERVAL '14 days'\nORDER BY lead_created_at DESC\nLIMIT 100",
+        "options": {}
+      },
+      "id": "ad6fe39e-313a-4524-aaa4-7ed3f3a1b35f",
+      "name": "Get Unmatched Leads",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        3696,
+        1072
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fed025e8-96ee-48a6-af92-6072500bdc68",
+      "name": "Loop Over Unmatched",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3968,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET \n  servicetitan_customer_id = '{{ $json.data.found_st_id }}',\n  match_status = 'matched',\n  retry_count = COALESCE(retry_count, 0) + 1,\n  last_match_attempt = NOW(),\n  matched_at = NOW(),\n  updated_at = NOW(),\n  error_reason = NULL\nWHERE whatconverts_lead_id = '{{ $json.data.whatconverts_lead_id }}'",
+        "options": {}
+      },
+      "id": "9f14021e-528f-4d0a-8c2d-77f4e13df090",
+      "name": "Update Retry Matched",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        4976,
+        832
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "POST",
+        "url": "https://hook.us1.make.com/hpof09nmxvmsea99uako4w6h2fwygohu",
+        "responseFormat": "string",
+        "jsonParameters": true,
+        "options": {
+          "timeout": 30000
+        },
+        "bodyParametersJson": "={\n \"lookup\": {\n \"phone\": \"{{ $json.phone_normalized }}\",\n \"email\": \"{{ $json.email }}\"\n },\n \"context\": {\n \"whatconverts_lead_id\": \"{{ $json.whatconverts_lead_id }}\"\n }\n}",
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\"\n}"
+      },
+      "id": "d15538be-a3b7-4c0d-935d-b444b46c58dd",
+      "name": "Retry ST Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        4224,
+        1088
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "StjIImwcCqIinnNA",
+          "name": "Make-WORKFLOW1"
+        }
+      },
+      "continueOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "POST",
+        "url": "https://hook.us1.make.com/hpof09nmxvmsea99uako4w6h2fwygohu",
+        "responseFormat": "string",
+        "jsonParameters": true,
+        "options": {
+          "timeout": 30000
+        },
+        "bodyParametersJson": "={\n \"lookup\": {\n \"phone\": \"{{ $json.phone_normalized }}\",\n \"email\": \"{{ $json.email }}\"\n },\n \"context\": {\n \"whatconverts_lead_id\": \"{{ $json.whatconverts_lead_id }}\"\n }\n}",
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\"\n}"
+      },
+      "id": "6ae670aa-52f4-4f82-8dfa-771c84cbde4d",
+      "name": "Call Make.com – ST Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        4448,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "StjIImwcCqIinnNA",
+          "name": "Make-WORKFLOW1"
+        }
+      },
+      "continueOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0c97c8ab-4e01-49e6-9ed5-9a4919d5140b",
+              "leftValue": "={{ $json.data.found_st_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4800,
+        288
+      ],
+      "id": "60c384fa-3609-49c9-933b-1054cd670fd7",
+      "name": "ST Match Found?"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      },
+      "id": "c7d94e06-6d89-40dc-a659-aa11dd96a751",
+      "name": "Schedule - Every 4 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        3424,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET \n  servicetitan_customer_id = '{{ $json.data.found_st_id }}',\n  match_status = 'matched',\n  retry_count = COALESCE(retry_count, 0) + 1,\n  last_match_attempt = NOW(),\n  matched_at = NOW(),\n  updated_at = NOW(),\n  error_reason = NULL\nWHERE whatconverts_lead_id = '{{ $json.data.whatconverts_lead_id }}'",
+        "options": {}
+      },
+      "id": "00116a1f-72ee-421e-90d1-77a267bd805e",
+      "name": "Update Matched Lead",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        5104,
+        32
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET \n  match_status = 'unmatched',\n  retry_count = COALESCE(retry_count, 0) + 1,\n  last_match_attempt = NOW(),\n  error_reason = 'No ServiceTitan customer found',\n  is_flagged = CASE WHEN retry_count >= 18 THEN true ELSE false END,\n  updated_at = NOW()\nWHERE whatconverts_lead_id = '{{ $json.data.whatconverts_lead_id }}'",
+        "options": {}
+      },
+      "id": "9a60bf24-4b81-4335-ae30-822981791b94",
+      "name": "Update Unmatched Lead",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        464
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## WORKFLOW 2: Retry Every 4 Hours For Unmatched Leads\n\nFIXED:\n- Increased retry limit to 25 (100 hours)\n- Auto-flags leads after 18 retries (72 hours)\n- Uses phone_normalized in lookups\n- Added error handling",
+        "height": 688,
+        "width": 2128
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        784
+      ],
+      "id": "255be013-3ece-4b63-8f2b-51e2cdc34941",
+      "name": "Sticky Note - Retry Logic"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "85a21c97-d881-422a-9aba-e8447d41560a",
+      "name": "Schedule Quote Sync",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        3344,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0c97c8ab-4e01-49e6-9ed5-9a4919d5140b",
+              "leftValue": "={{ $json.data.found_st_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4528,
+        1072
+      ],
+      "id": "8b46baaa-92aa-4921-ac88-ed7ffb02a299",
+      "name": "Retry Match Found?"
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "POST",
+        "url": "https://hook.us1.make.com/2jsp2299upm8k34tm7ktqmkp2yi3v4cp",
+        "responseFormat": "string",
+        "jsonParameters": true,
+        "options": {
+          "timeout": 30000
+        },
+        "bodyParametersJson": "={\n \"lookup\": {\n \"quote_value\": {{ $json.quote_amount }}\n },\n \"context\": {\n \"whatconverts_lead_id\": \"{{ $json.wc_lead_id }}\"\n }\n}",
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\"\n}"
+      },
+      "id": "cac646f5-d735-450e-b250-f6fae2d99287",
+      "name": "Update WhatConverts Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        5008,
+        2080
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zP2S69ylcr3SFwdz",
+          "name": "fullerservice-update-quote"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  id,\n  whatconverts_lead_id,\n  quote_value,\n  match_status,\n  tenant_id\nFROM leads \nWHERE servicetitan_customer_id = '{{ $json.st_customer_id }}'\n  AND match_status = 'matched'\n  AND whatconverts_lead_id IS NOT NULL\nLIMIT 1;",
+        "options": {}
+      },
+      "id": "39cb3b74-4020-498f-a076-a2204145b61f",
+      "name": "Lookup Matched Lead",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.4,
+      "position": [
+        4128,
+        1888
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "POST",
+        "url": "https://hook.us1.make.com/39awv7fkf8bimrv64ptyhthug1w3ymf2",
+        "responseFormat": "string",
+        "jsonParameters": true,
+        "options": {
+          "timeout": 30000
+        },
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\"\n}"
+      },
+      "id": "7c05b010-51a8-46fe-bf66-d1b5ca0ba3a6",
+      "name": "Get ST Quote Estimates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        1872
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "O3OTQf3CUUJiMewc",
+          "name": "Make-Workflow3"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "POST",
+        "url": "https://hook.us1.make.com/97qimbdfnoqi9vogurmfpi888gihwevs",
+        "responseFormat": "string",
+        "jsonParameters": true,
+        "options": {
+          "timeout": 30000
+        },
+        "bodyParametersJson": "=",
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\"\n}"
+      },
+      "id": "679b0a39-4fc2-4d92-b43c-ac0444847a72",
+      "name": "Get ST Sold Estimates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        2864
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Rov8PQR7tF7bkZhF",
+          "name": "Make-Workflow4"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "lead-exists",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fa4af1cf-5d40-4e1a-b976-48887a497282",
+      "name": "Sales Lead Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4384,
+        2880
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "POST",
+        "url": "https://hook.us1.make.com/p9vhrkilb7kzl3he2ucltpu20amjxo7e",
+        "responseFormat": "string",
+        "jsonParameters": true,
+        "options": {
+          "timeout": 30000
+        },
+        "bodyParametersJson": "={\n \"lookup\": {\n \"sales_value\": {{ $json.sales_amount }}\n },\n \"context\": {\n \"whatconverts_lead_id\": \"{{ $json.wc_lead_id }}\"\n }\n}",
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\"\n}"
+      },
+      "id": "28bdf42c-1fdd-4cf4-898b-3e19b5b8dda5",
+      "name": "Update WhatConverts Sales",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        5136,
+        2992
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AKoD7kfevvAusVPp",
+          "name": "fuller-sales-value-update"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "492018ff-f427-45a0-8d5d-3a7897edfb60",
+      "name": "Schedule Sales Sync",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        3296,
+        2864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  COUNT(*) as total_leads,\n  COUNT(CASE WHEN match_status = 'matched' THEN 1 END) as matched_count,\n  COUNT(CASE WHEN match_status = 'unmatched' THEN 1 END) as unmatched_count,\n  COUNT(CASE WHEN is_flagged = true THEN 1 END) as flagged_count,\n  ROUND(100.0 * COUNT(CASE WHEN match_status = 'matched' THEN 1 END) / NULLIF(COUNT(*), 0), 2) as match_rate,\n  EXTRACT(EPOCH FROM PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY matched_at - lead_created_at))/3600 as median_hours_to_match,\n  EXTRACT(EPOCH FROM PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY matched_at - lead_created_at))/3600 as p95_hours_to_match\nFROM leads\nWHERE lead_created_at > NOW() - INTERVAL '7 days'",
+        "options": {}
+      },
+      "id": "e31d3467-6eb5-4893-9b17-b00a83c6fa99",
+      "name": "Calculate Daily Stats",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        3744,
+        3664
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "id": "0a328668-ac27-4c63-8a56-3b387a465c5b",
+      "name": "Daily Stats Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        3472,
+        3664
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WORKFLOW 5: MONITORING & REPORTING\n\nNEW:\n- Daily statistics calculation\n- Match rate tracking\n- Time-to-match metrics\n- Flagged lead reporting",
+        "height": 480,
+        "width": 1520
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        3504
+      ],
+      "id": "b80fd91f-5e5a-4e82-ac1c-ccc5b1d6a764",
+      "name": "Monitoring Section"
+    },
+    {
+      "parameters": {
+        "jsCode": "const stats = $input.first().json;\n\nconst report = {\n  report_date: new Date().toISOString().split('T')[0],\n  total_leads: stats.total_leads || 0,\n  matched: stats.matched_count || 0,\n  unmatched: stats.unmatched_count || 0,\n  flagged: stats.flagged_count || 0,\n  match_rate_percent: stats.match_rate || 0,\n  median_hours_to_match: parseFloat(stats.median_hours_to_match || 0).toFixed(2),\n  p95_hours_to_match: parseFloat(stats.p95_hours_to_match || 0).toFixed(2),\n  \n  alert_level: stats.match_rate < 90 ? 'critical' :\n               stats.match_rate < 95 ? 'warning' : 'normal',\n  \n  message: `Match Rate: ${stats.match_rate}% | Flagged Leads: ${stats.flagged_count}`\n};\n\nconsole.log('Daily Report:', report);\n\nreturn [{ json: report }];"
+      },
+      "id": "ac37e724-d50f-435c-8de1-fd76dd60f309",
+      "name": "Format Daily Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4032,
+        3664
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "leads",
+          "mode": "list"
+        },
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "c078cb55-7c55-414e-80a6-3f2f5a3c22c9",
+      "name": "Insert Lead in DB1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        4112,
+        320
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      },
+      "continueOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3600,
+        320
+      ],
+      "id": "c93065bc-240e-4adb-9052-a93d73a67e39",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawData = $input.first().json;\nlet estimatesArray = [];\n\nif (rawData.data && Array.isArray(rawData.data)) {\n  estimatesArray = rawData.data;\n} else if (Array.isArray(rawData)) {\n  estimatesArray = rawData;\n} else {\n  estimatesArray = [rawData];\n}\n\nconst processedEstimates = estimatesArray\n  .filter(estimate => {\n    return estimate.customerId && \n           estimate.subtotal && \n           parseFloat(estimate.subtotal) > 0;\n  })\n  .map(estimate => {\n    return {\n      st_customer_id: estimate.customerId?.toString() || '',\n      quote_amount: parseFloat(estimate.subtotal) || 0,\n      st_estimate_id: estimate.id?.toString() || '',\n      estimate_status: estimate.status?.name || estimate.status || 'Unknown',\n      raw_estimate_data: estimate\n    };\n  });\n\nreturn processedEstimates.map(item => ({ json: item }));"
+      },
+      "id": "be05fa48-18ac-407f-9911-eb4aaaffdd91",
+      "name": "Extract & Normalize All Estimates1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3712,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0fcaef74-4668-4a09-9944-fa96b5a19c8c",
+      "name": "Loop Each Estimate1",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3904,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leadData = $input.first().json;\nconst estimateData = $('Loop Each Estimate1').item.json;\n\nconst currentQuoteValue = parseFloat(leadData.quote_value) || 0;\nconst newQuoteAmount = estimateData.quote_amount;\n\n// FIXED: Only update if new value is higher\nconst needsUpdate = newQuoteAmount > currentQuoteValue;\n\nreturn [{\n  json: {\n    lead_db_id: leadData.id,\n    wc_lead_id: leadData.whatconverts_lead_id,\n    current_quote_value: currentQuoteValue,\n    tenant_id: leadData.tenant_id,\n    match_status: leadData.match_status,\n    \n    st_customer_id: estimateData.st_customer_id,\n    st_estimate_id: estimateData.st_estimate_id,\n    quote_amount: newQuoteAmount,\n    estimate_status: estimateData.estimate_status,\n    \n    needs_update: needsUpdate\n  }\n}];"
+      },
+      "id": "341dcf3b-fddb-4c27-a2d0-9614f44fd804",
+      "name": "Merge & Compare Data1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4544,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "check-needs-update",
+              "leftValue": "={{ $json.needs_update }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c80255e1-d009-4e1a-879a-c072f1f07f31",
+      "name": "Update Needed?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4736,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads \nSET \n  quote_value = {{ $json.quote_amount }},\n  last_value_sync = NOW(),\n  updated_at = NOW()\nWHERE id = '{{ $json.lead_db_id }}'\nRETURNING id, quote_value, whatconverts_lead_id;",
+        "options": {}
+      },
+      "id": "ff2b8e3d-0823-43b9-81c1-5ea2befdbb5f",
+      "name": "Update Quote in DB1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.4,
+      "position": [
+        5008,
+        1760
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst stats = {\n  total_processed: items.length,\n  updated: items.filter(i => i.json.action === 'quote_updated').length,\n  skipped_no_lead: items.filter(i => i.json.action === 'skipped_no_lead').length,\n  skipped_no_update: items.filter(i => i.json.action === 'skipped_no_update_needed').length,\n  timestamp: new Date().toISOString()\n};\n\nconsole.log('Quote Sync Complete:', stats);\n\nreturn [{ json: stats }];"
+      },
+      "id": "a6a1e9d5-a667-4e2f-a752-6a678c9f152e",
+      "name": "Summary Statistics1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        1664
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "lead-exists",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2b3d2cb0-c7be-44e1-8a15-df2f4d66bb6b",
+      "name": "Lead Found?2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        1888
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET \n  match_status = 'unmatched',\n  retry_count = COALESCE(retry_count, 0) + 1,\n  last_match_attempt = NOW(),\n  error_reason = 'No ServiceTitan customer found',\n  is_flagged = CASE WHEN retry_count >= 18 THEN true ELSE false END,\n  updated_at = NOW()\nWHERE whatconverts_lead_id = '{{ $json.data.whatconverts_lead_id }}'",
+        "options": {}
+      },
+      "id": "bdf821b8-086b-46b4-97e5-f19d6fc6d2ce",
+      "name": "Update Still Unmatched1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [
+        4976,
+        1200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## WORKFLOW 4: SALES VALUE SYNCING\n\nFIXED:\n- Removed unnecessary wait nodes\n- Added error handling\n- Simplified logic",
+        "height": 880,
+        "width": 2128
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        2528
+      ],
+      "id": "8e2b55b0-9181-4b72-b764-6e9ea7fa12c3",
+      "name": "Sales Workflow Section1"
+    },
+    {
+      "parameters": {
+        "content": "## WORKFLOW 3: QUOTE VALUE SYNCING\n\nFIXED:\n- Removed unnecessary wait nodes\n- Removed quote_value_locked logic\n- Only updates if new value is higher\n- Added proper error handling",
+        "height": 880,
+        "width": 2128
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        1552
+      ],
+      "id": "6ec6006a-ea5c-41df-b221-12b67d632445",
+      "name": "Quote Workflow Section1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawData = $input.first().json;\nlet estimatesArray = [];\n\nif (Array.isArray(rawData)) {\n  if (rawData.length > 0 && rawData[0].data && Array.isArray(rawData[0].data)) {\n    estimatesArray = rawData[0].data;\n  } else {\n    estimatesArray = rawData;\n  }\n} else if (rawData.data && Array.isArray(rawData.data)) {\n  estimatesArray = rawData.data;\n} else {\n  estimatesArray = [rawData];\n}\n\nconst processedEstimates = estimatesArray\n  .filter(estimate => {\n    const hasCustomer = estimate.customerId;\n    const hasSalesAmount = estimate.subtotal !== undefined && estimate.subtotal !== null;\n    const isPositiveAmount = parseFloat(estimate.subtotal || 0) > 0;\n    const isSold = estimate.status && \n                   (estimate.status.name === \"Sold\" || estimate.status.value === 1);\n    \n    return hasCustomer && hasSalesAmount && isPositiveAmount && isSold;\n  })\n  .map(estimate => {\n    return {\n      st_customer_id: estimate.customerId?.toString() || '',\n      sales_amount: parseFloat(estimate.subtotal) || 0,\n      st_estimate_id: estimate.id?.toString() || '',\n      estimate_status: estimate.status?.name || estimate.status || 'Sold',\n      job_number: estimate.jobNumber || '',\n      sold_on: estimate.soldOn || '',\n      raw_estimate_data: estimate\n    };\n  });\n\nreturn processedEstimates.map(item => ({ json: item }));"
+      },
+      "id": "679be714-c194-4fe2-8301-96098d569435",
+      "name": "Extract & Normalize Sold Estimates1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3712,
+        2864
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d4a21d81-9afc-4a02-ad4c-ee440a8357df",
+      "name": "Loop Each Sold Estimate1",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3936,
+        2864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  id,\n  whatconverts_lead_id,\n  sales_value,\n  match_status,\n  tenant_id\nFROM leads \nWHERE servicetitan_customer_id = '{{ $json.st_customer_id }}'\n  AND match_status = 'matched'\n  AND whatconverts_lead_id IS NOT NULL\nLIMIT 1;",
+        "options": {}
+      },
+      "id": "9cda6407-9593-4888-a4fb-69718e6ca981",
+      "name": "Lookup Matched Lead for Sales1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.4,
+      "position": [
+        4192,
+        2880
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const leadData = $input.first().json;\nconst estimateData = $('Loop Each Sold Estimate1').item.json;\n\nconst currentSalesValue = parseFloat(leadData.sales_value) || 0;\nconst newSalesAmount = estimateData.sales_amount;\n\nconst needsUpdate = newSalesAmount > currentSalesValue;\n\nreturn [{\n  json: {\n    lead_db_id: leadData.id,\n    wc_lead_id: leadData.whatconverts_lead_id,\n    current_sales_value: currentSalesValue,\n    tenant_id: leadData.tenant_id,\n    match_status: leadData.match_status,\n    st_customer_id: estimateData.st_customer_id,\n    st_estimate_id: estimateData.st_estimate_id,\n    sales_amount: newSalesAmount,\n    estimate_status: estimateData.estimate_status,\n    needs_update: needsUpdate\n  }\n}];"
+      },
+      "id": "bd88968e-f623-4891-9002-63b807f31b49",
+      "name": "Merge & Compare Sales Data1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4608,
+        2864
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "check-needs-update",
+              "leftValue": "={{ $json.needs_update }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5a645276-bcb7-481e-b1bf-8866267a5507",
+      "name": "Sales Update Needed?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4784,
+        2864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads \nSET \n  sales_value = {{ $json.sales_amount }},\n  last_value_sync = NOW(),\n  updated_at = NOW()\nWHERE id = '{{ $json.lead_db_id }}'\nRETURNING id, sales_value, whatconverts_lead_id;",
+        "options": {}
+      },
+      "id": "22ed691a-0952-4938-9016-a2c54e3ed6e5",
+      "name": "Update Sales Value in DB1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.4,
+      "position": [
+        5136,
+        2736
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "qnH6LL7mzlZd7kPX",
+          "name": "Postgres account-Fuller Services"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## WORKFLOW 1: Lead Capture And Matching\n\nFIXED:\n- Phone normalization improved\n- Email normalization added\n- Using phone_normalized in all lookups\n- Added error handling throughout\n- Auto-flags after 72 hours",
+        "height": 752,
+        "width": 2128
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        -16
+      ],
+      "id": "20934d9f-1eb5-4feb-85b1-c799c07bed32",
+      "name": "Sticky Note - Lead Capture1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WC Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Insert Lead in DB1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Unmatched Leads": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Unmatched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Unmatched": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Retry ST Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Retry Matched": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Unmatched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry ST Lookup": {
+      "main": [
+        [
+          {
+            "node": "Retry Match Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Make.com – ST Lookup": {
+      "main": [
+        [
+          {
+            "node": "ST Match Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ST Match Found?": {
+      "main": [
+        [
+          {
+            "node": "Update Matched Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Unmatched Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule - Every 4 Hours": {
+      "main": [
+        [
+          {
+            "node": "Get Unmatched Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Matched Lead": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Unmatched Lead": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Quote Sync": {
+      "main": [
+        [
+          {
+            "node": "Get ST Quote Estimates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Match Found?": {
+      "main": [
+        [
+          {
+            "node": "Update Retry Matched",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Still Unmatched1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update WhatConverts Quote": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Matched Lead": {
+      "main": [
+        [
+          {
+            "node": "Lead Found?2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ST Quote Estimates": {
+      "main": [
+        [
+          {
+            "node": "Extract & Normalize All Estimates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ST Sold Estimates": {
+      "main": [
+        [
+          {
+            "node": "Extract & Normalize Sold Estimates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Lead Found?": {
+      "main": [
+        [
+          {
+            "node": "Merge & Compare Sales Data1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Each Sold Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update WhatConverts Sales": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Sold Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Sales Sync": {
+      "main": [
+        [
+          {
+            "node": "Get ST Sold Estimates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Stats Trigger": {
+      "main": [
+        [
+          {
+            "node": "Calculate Daily Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Daily Stats": {
+      "main": [
+        [
+          {
+            "node": "Format Daily Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Lead in DB1": {
+      "main": [
+        [
+          {
+            "node": "Call Make.com – ST Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Normalize Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Normalize All Estimates1": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Each Estimate1": {
+      "main": [
+        [
+          {
+            "node": "Summary Statistics1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lookup Matched Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Compare Data1": {
+      "main": [
+        [
+          {
+            "node": "Update Needed?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Needed?1": {
+      "main": [
+        [
+          {
+            "node": "Update Quote in DB1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update WhatConverts Quote",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Each Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Found?2": {
+      "main": [
+        [
+          {
+            "node": "Merge & Compare Data1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Each Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Still Unmatched1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Unmatched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Normalize Sold Estimates1": {
+      "main": [
+        [
+          {
+            "node": "Loop Each Sold Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Each Sold Estimate1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Lookup Matched Lead for Sales1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Matched Lead for Sales1": {
+      "main": [
+        [
+          {
+            "node": "Sales Lead Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Compare Sales Data1": {
+      "main": [
+        [
+          {
+            "node": "Sales Update Needed?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Update Needed?1": {
+      "main": [
+        [
+          {
+            "node": "Update Sales Value in DB1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update WhatConverts Sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Each Sold Estimate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "29bcf1d3-de88-425b-a62a-efb1813763b2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dfa6402a2136a29bfe31bd0ae6fd9743859800b7dbfd16eda82e778a22cb7ad8"
+  },
+  "id": "AQUKyxbknWLofMqf",
+  "tags": []
+}

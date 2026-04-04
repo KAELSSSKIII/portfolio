@@ -1,0 +1,3133 @@
+{
+  "name": "Website QA Automation - Supabase",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa/start",
+        "options": {}
+      },
+      "id": "0deb8f53-b7cf-4b02-8bc5-9991f2b5c92d",
+      "name": "Start QA Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        864,
+        12576
+      ],
+      "webhookId": "qa-start-001"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa/rerun",
+        "options": {}
+      },
+      "id": "b0bb15e1-b977-49e8-90e6-3832b8dc9485",
+      "name": "Rerun Failed Pages",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        864,
+        12768
+      ],
+      "webhookId": "qa-rerun-001"
+    },
+    {
+      "parameters": {
+        "path": "qa/status/{{$request.params.projectId}}",
+        "options": {}
+      },
+      "id": "7d7f38aa-0b2f-473c-8125-7fd0546f27a6",
+      "name": "Get Project Status",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        864,
+        12976
+      ],
+      "webhookId": "qa-status-001"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize webhook input for Start QA\nconst body = $input.first().json.body || {};\n\nconst projectId = body.project_id || 'proj_' + Date.now();\nconst projectName = body.project_name || body.client_name || 'QA Project';\nconst stagingUrl = body.staging_url || '';\nconst callbackUrl = body.callback_url || null;\nconst pages = body.pages || [];\n\n// Validate required fields\nif (!stagingUrl && pages.length === 0) {\n  return [{ json: { error: true, message: 'Either staging_url or pages array is required' } }];\n}\n\n// Format pages for database insertion\nconst formattedPages = pages.map((p, idx) => ({\n  project_id: projectId,\n  page_url: p.page_url || p.url,\n  page_name: p.page_name || p.name || 'Page ' + (idx + 1),\n  page_path: p.page_path || new URL(p.page_url || p.url).pathname,\n  expected_title: p.meta_title || p.expected_title || '',\n  expected_description: p.meta_description || p.expected_description || '',\n  expected_slug: p.slug || '',\n  content_doc_link: p.content_doc_link || p.copy_doc_url || '',\n  status: 'pending',\n  created_at: new Date().toISOString()\n}));\n\nreturn [{\n  json: {\n    project: {\n      id: projectId,\n      name: projectName,\n      staging_url: stagingUrl,\n      callback_url: callbackUrl,\n      status: 'pending',\n      total_pages: formattedPages.length,\n      pages_completed: 0,\n      created_at: new Date().toISOString()\n    },\n    pages: formattedPages,\n    callback_url: callbackUrl\n  }\n}];"
+      },
+      "id": "143726dd-a5fe-436c-98c8-9d8a20a33937",
+      "name": "Normalize Start Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        12576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize webhook input for Rerun\nconst body = $input.first().json.body || {};\n\nconst projectId = body.project_id;\nconst pageIds = body.page_ids || []; // Specific pages to rerun\nconst rerunFailed = body.rerun_failed || false; // Rerun all failed pages\n\nif (!projectId) {\n  return [{ json: { error: true, message: 'project_id is required' } }];\n}\n\nreturn [{\n  json: {\n    project_id: projectId,\n    page_ids: pageIds,\n    rerun_failed: rerunFailed,\n    callback_url: body.callback_url || null\n  }\n}];"
+      },
+      "id": "f68ed735-f542-4208-99b6-8baac32bc08d",
+      "name": "Normalize Rerun Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        12768
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO projects (id, name, staging_url, callback_url, status, total_pages, pages_completed, created_at)\nVALUES ('{{ $json.project.id }}', '{{ $json.project.name }}', '{{ $json.project.staging_url }}', '{{ $json.project.callback_url }}', 'pending', {{ $json.project.total_pages }}, 0, NOW())\nRETURNING *;",
+        "options": {}
+      },
+      "id": "5ec458a6-aa58-44c0-9e49-cf3377759314",
+      "name": "Insert Project",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1312,
+        12576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO pages (project_id, page_url, page_name, page_path, expected_title, expected_description, expected_slug, content_doc_link, status, created_at)\nSELECT \n  (value->>'project_id')::text,\n  (value->>'page_url')::text,\n  (value->>'page_name')::text,\n  (value->>'page_path')::text,\n  (value->>'expected_title')::text,\n  (value->>'expected_description')::text,\n  (value->>'expected_slug')::text,\n  (value->>'content_doc_link')::text,\n  'pending',\n  NOW()\nFROM json_array_elements('{{ JSON.stringify($('Normalize Start Input').first().json.pages) }}'::json)\nRETURNING *;",
+        "options": {}
+      },
+      "id": "17ae65cd-8a1b-4851-9b85-687bbcd02700",
+      "name": "Insert Pages",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1536,
+        12576
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, project_id: $('Normalize Start Input').first().json.project.id, message: 'QA started', pages_queued: $('Normalize Start Input').first().json.pages.length }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "71183387-2aa2-4a3a-9342-c79476ed09bf",
+      "name": "Respond Start Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1744,
+        12480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM pages WHERE project_id = '{{ $('Normalize Start Input').first().json.project.id }}' AND status = 'pending' ORDER BY created_at;",
+        "options": {}
+      },
+      "id": "fed264c5-9f63-4e45-b73a-6125e5c1a1c5",
+      "name": "Fetch Pending Pages",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1744,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT p.*, pr.callback_url, pr.name as project_name\nFROM pages p\nJOIN projects pr ON p.project_id = pr.id\nWHERE p.project_id = '{{ $json.project_id }}'\n{{ $json.rerun_failed ? \"AND p.status IN ('failed', 'error')\" : '' }}\n{{ $json.page_ids.length > 0 ? \"AND p.id IN ('\" + $json.page_ids.join(\"','\") + \"')\" : '' }}\nORDER BY p.created_at;",
+        "options": {}
+      },
+      "id": "ee0ab549-791c-4fcf-99cd-9bf68b461993",
+      "name": "Fetch Rerun Pages",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1312,
+        12768
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, project_id: $json.project_id, pages_to_rerun: $input.all().length }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "0fcb0c62-f46c-4abd-b244-ef8d73b9cb8c",
+      "name": "Respond Rerun Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1536,
+        12880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  pr.*,\n  COUNT(p.id) as total_pages,\n  COUNT(CASE WHEN p.status = 'completed' THEN 1 END) as completed_pages,\n  COUNT(CASE WHEN p.status = 'failed' THEN 1 END) as failed_pages,\n  COUNT(CASE WHEN p.status = 'pending' THEN 1 END) as pending_pages\nFROM projects pr\nLEFT JOIN pages p ON pr.id = p.project_id\nWHERE pr.id = '{{ $json.params.projectId }}'\nGROUP BY pr.id;",
+        "options": {}
+      },
+      "id": "37468c8d-2055-4a54-9c9c-e7ee6e91fc9b",
+      "name": "Fetch Project Status",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1088,
+        12976
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($input.first().json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "799d1205-1d17-44bf-9bf5-93c40830ae0f",
+      "name": "Respond Status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        12976
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE pages SET status = 'processing', started_at = NOW() WHERE id = '{{ $json.id }}' RETURNING *;",
+        "options": {}
+      },
+      "id": "7f38b505-9635-4a94-9e6a-03957ac2fa95",
+      "name": "Update Page Processing",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2192,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize Start Input').first().json.callback_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"type\": \"page_started\",\n  \"project_id\": \"{{ $json.project_id }}\",\n  \"page_id\": \"{{ $json.id }}\",\n  \"page_url\": \"{{ $json.page_url }}\",\n  \"page_name\": \"{{ $json.page_name }}\"\n}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "202986fb-19b0-43e3-a17f-0604685ca8ab",
+      "name": "Callback Page Started",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2192,
+        12528
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2416,
+        12480
+      ],
+      "id": "6a2ef10b-3678-4a26-973c-e89c5874ed67",
+      "name": "Wait Before Screenshots",
+      "webhookId": "97e1cb1e-b81e-4b24-b0dc-0cec13d6d9b9"
+    },
+    {
+      "parameters": {
+        "url": "https://api.screenshotone.com/take",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "={{ $env.SCREENSHOT_API_KEY }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $('Update Page Processing').first().json.page_url }}"
+            },
+            {
+              "name": "viewport_width",
+              "value": "1920"
+            },
+            {
+              "name": "viewport_height",
+              "value": "1080"
+            },
+            {
+              "name": "full_page",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "jpg"
+            },
+            {
+              "name": "image_quality",
+              "value": "80"
+            },
+            {
+              "name": "delay",
+              "value": "2"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "id": "de66337e-c904-4773-9c87-993a83bb0cdf",
+      "name": "Screenshot Desktop",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2624,
+        12368
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2848,
+        12368
+      ],
+      "id": "1321a741-33a4-4829-a86c-725ec90983b3",
+      "name": "Wait 1",
+      "webhookId": "050a5d45-6fba-4157-bd59-8430a4499b42"
+    },
+    {
+      "parameters": {
+        "url": "https://api.screenshotone.com/take",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "={{ $env.SCREENSHOT_API_KEY }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $('Update Page Processing').first().json.page_url }}"
+            },
+            {
+              "name": "viewport_width",
+              "value": "768"
+            },
+            {
+              "name": "viewport_height",
+              "value": "1024"
+            },
+            {
+              "name": "full_page",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "jpg"
+            },
+            {
+              "name": "image_quality",
+              "value": "80"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "id": "8e2f79e8-579e-4d82-a84b-067c9ac459f8",
+      "name": "Screenshot Tablet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3072,
+        12368
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3296,
+        12368
+      ],
+      "id": "56f6b6df-53d9-47be-aa49-dad77488359c",
+      "name": "Wait 2",
+      "webhookId": "054a7276-453e-48c6-aea7-479a15c24999"
+    },
+    {
+      "parameters": {
+        "url": "https://api.screenshotone.com/take",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "={{ $env.SCREENSHOT_API_KEY }}"
+            },
+            {
+              "name": "url",
+              "value": "={{ $('Update Page Processing').first().json.page_url }}"
+            },
+            {
+              "name": "viewport_width",
+              "value": "375"
+            },
+            {
+              "name": "viewport_height",
+              "value": "667"
+            },
+            {
+              "name": "full_page",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "jpg"
+            },
+            {
+              "name": "image_quality",
+              "value": "80"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "id": "cff62b80-cfac-40a6-abc5-c243a2ce2bb6",
+      "name": "Screenshot Mobile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3504,
+        12368
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url={{ encodeURIComponent($('Update Page Processing').first().json.page_url) }}&category=performance&category=accessibility&category=best-practices&category=seo&strategy=mobile&key={{ $env.PAGESPEED_API_KEY }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6c6c4b85-ac67-4c8c-ac69-79d8edc6abd1",
+      "name": "PageSpeed Mobile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2624,
+        12880
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url={{ encodeURIComponent($('Update Page Processing').first().json.page_url) }}&category=performance&category=accessibility&category=best-practices&category=seo&strategy=desktop&key={{ $env.PAGESPEED_API_KEY }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "0ee3539f-6096-48d2-a9d0-375985db6afb",
+      "name": "PageSpeed Desktop",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2624,
+        13072
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3728,
+        12672
+      ],
+      "id": "fa21dd6f-dbb2-494c-bb11-8c666acc93d8",
+      "name": "Merge All Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare data for Claude QA Analysis\nconst allItems = $input.all();\n\n// Get parsed metadata\nlet pageData = {};\ntry { pageData = $('Parse Page Metadata1').first()?.json || {}; } catch (e) {}\nconst metadata = pageData.metadata || {};\n\n// Get screenshots as base64\nlet desktopB64 = null, tabletB64 = null, mobileB64 = null;\ntry {\n  const d = $('Screenshot Desktop').all();\n  if (d?.[0]?.binary?.data) {\n    const b = d[0].binary.data;\n    desktopB64 = Buffer.isBuffer(b.data) ? b.data.toString('base64') : b.data;\n  }\n} catch (e) {}\ntry {\n  const t = $('Screenshot Tablet').all();\n  if (t?.[0]?.binary?.data) {\n    const b = t[0].binary.data;\n    tabletB64 = Buffer.isBuffer(b.data) ? b.data.toString('base64') : b.data;\n  }\n} catch (e) {}\ntry {\n  const m = $('Screenshot Mobile').all();\n  if (m?.[0]?.binary?.data) {\n    const b = m[0].binary.data;\n    mobileB64 = Buffer.isBuffer(b.data) ? b.data.toString('base64') : b.data;\n  }\n} catch (e) {}\n\n// Get PageSpeed scores\nlet psMobile = null, psDesktop = null;\ntry {\n  const pm = $('PageSpeed Mobile').first()?.json;\n  if (pm?.lighthouseResult?.categories) {\n    const c = pm.lighthouseResult.categories;\n    psMobile = {\n      performance: Math.round((c.performance?.score || 0) * 100),\n      accessibility: Math.round((c.accessibility?.score || 0) * 100),\n      bestPractices: Math.round((c['best-practices']?.score || 0) * 100),\n      seo: Math.round((c.seo?.score || 0) * 100)\n    };\n  }\n} catch (e) {}\ntry {\n  const pd = $('PageSpeed Desktop').first()?.json;\n  if (pd?.lighthouseResult?.categories) {\n    const c = pd.lighthouseResult.categories;\n    psDesktop = {\n      performance: Math.round((c.performance?.score || 0) * 100),\n      accessibility: Math.round((c.accessibility?.score || 0) * 100),\n      bestPractices: Math.round((c['best-practices']?.score || 0) * 100),\n      seo: Math.round((c.seo?.score || 0) * 100)\n    };\n  }\n} catch (e) {}\n\nconst pageUrl = pageData.page_url || '';\nconst pageName = pageData.page_name || '';\nconst expectedTitle = pageData.expected_title || '';\nconst expectedDesc = pageData.expected_description || '';\n\n// Build metadata summary\nconst summary = `\nPAGE METADATA (Verified from HTML)\n==================================\nHTTP Status: ${metadata.statusCode || 'Unknown'}\nContent-Type: ${metadata.contentType || 'Unknown'}\n\nTITLE & META\n- Actual Title: \"${metadata.title || 'NOT FOUND'}\"\n- Expected Title: \"${expectedTitle}\"\n- Match: ${metadata.title === expectedTitle ? 'YES' : 'NO'}\n- Meta Description: \"${metadata.metaDescription || 'NOT FOUND'}\"\n- Expected Desc: \"${expectedDesc}\"\n- Match: ${metadata.metaDescription === expectedDesc ? 'YES' : 'NO'}\n\nHEADINGS\n- H1 Count: ${metadata.h1Count} ${metadata.h1Count === 1 ? '(OK)' : '(ISSUE - should be 1)'}\n- H1 Content: ${metadata.h1Content?.join(', ') || 'None'}\n- Hierarchy Valid: ${metadata.headingHierarchy?.valid ? 'YES' : 'NO'}\n- Issues: ${metadata.headingHierarchy?.issues?.join('; ') || 'None'}\n\nSEO\n- Canonical: ${metadata.canonical?.exists ? metadata.canonical.url : 'NOT SET'}\n- Robots: ${metadata.robots?.content || 'Not set'}\n- Noindex: ${metadata.robots?.noindex ? 'YES - CRITICAL!' : 'No'}\n- Viewport: ${metadata.viewport?.exists ? 'Present' : 'MISSING'}\n- Mobile Optimized: ${metadata.viewport?.mobileOptimized ? 'YES' : 'NO'}\n\nOPEN GRAPH\n- og:title: ${metadata.openGraph?.title || 'NOT SET'}\n- og:description: ${metadata.openGraph?.description || 'NOT SET'}\n- og:image: ${metadata.openGraph?.image ? 'Present' : 'MISSING'}\n\nTWITTER CARD\n- twitter:card: ${metadata.twitterCard?.card || 'NOT SET'}\n- twitter:title: ${metadata.twitterCard?.title || 'NOT SET'}\n\nSCHEMA MARKUP\n- Found: ${metadata.schemas?.length || 0}\n- Types: ${metadata.schemas?.map(s => s.type).join(', ') || 'None'}\n\nFORMS: ${metadata.formsCount || 0}\n${metadata.forms?.map((f, i) => '  Form ' + (i+1) + ': ' + f.inputs + ' inputs, Protection: ' + (f.spamProtection ? f.protectionType : 'NONE - CRITICAL')).join('\\n') || '  No forms'}\n\nIMAGES: ${metadata.imagesCount || 0}\n- Missing Alt: ${metadata.imagesMissingAlt || 0}\n- Placeholders: ${metadata.imagesPlaceholder || 0}\n\nLINKS\n- Internal: ${metadata.internalCount || 0}\n- External: ${metadata.externalCount || 0}\n- External missing target=_blank: ${metadata.externalMissingNewTab || 0}\n- Security issues (no noopener): ${metadata.externalInsecure || 0}\n\nPLACEHOLDER CONTENT: ${metadata.placeholders?.join(', ') || 'None found'}\n\nERRORS IN HTML: ${metadata.errors?.join(', ') || 'None'}\n\nCOPYRIGHT: ${metadata.copyright?.found ? 'Year ' + metadata.copyright.year + (metadata.copyright.current ? ' (Current)' : ' (OUTDATED)') : 'Not found'}\n\nWORDPRESS: ${metadata.wordpress?.isWP ? 'Yes' : 'No'}, Bricks: ${metadata.wordpress?.hasBricks ? 'Yes' : 'No'}\nSEO Plugin: ${metadata.wordpress?.hasYoast ? 'Yoast' : metadata.wordpress?.hasRankMath ? 'Rank Math' : 'None'}\n\n${psMobile ? 'PAGESPEED MOBILE: Perf=' + psMobile.performance + ', Access=' + psMobile.accessibility + ', SEO=' + psMobile.seo : 'PageSpeed Mobile: N/A'}\n${psDesktop ? 'PAGESPEED DESKTOP: Perf=' + psDesktop.performance + ', Access=' + psDesktop.accessibility + ', SEO=' + psDesktop.seo : 'PageSpeed Desktop: N/A'}\n`;\n\nconst qaPrompt = `You are a WordPress/Bricks QA specialist performing pre-launch testing.\n\nPAGE INFO:\n- URL: ${pageUrl}\n- Name: ${pageName}\n- Expected Title: ${expectedTitle}\n- Expected Description: ${expectedDesc}\n\n${summary}\n\nSCREENSHOTS: Desktop${desktopB64 ? ' (available)' : ' (N/A)'}, Tablet${tabletB64 ? ' (available)' : ' (N/A)'}, Mobile${mobileB64 ? ' (available)' : ' (N/A)'}\n\nANALYZE:\n1. SEO - title match, meta desc match, H1 count (must be 1), heading hierarchy, canonical, robots, OG tags, Twitter cards, schema\n2. TECHNICAL - HTTP status, viewport, errors, placeholders\n3. FORMS - spam protection (CRITICAL if missing)\n4. IMAGES - alt text, placeholders\n5. LINKS - external open in new tab, noopener security\n6. VISUAL (from screenshots) - layout desktop/tablet/mobile, navigation, footer\n7. PERFORMANCE - PageSpeed scores\n\nRETURN JSON ONLY (no markdown):\n{\n  \"pageUrl\": \"${pageUrl}\",\n  \"pageName\": \"${pageName}\",\n  \"overallStatus\": \"PASS/FAIL\",\n  \"clientReady\": true/false,\n  \"criticalIssues\": 0,\n  \"majorIssues\": 0,\n  \"minorIssues\": 0,\n  \"seoChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"titleMatch\": { \"status\": \"PASS/FAIL\", \"actual\": \"\", \"expected\": \"\", \"issue\": \"\" },\n    \"metaDescMatch\": { \"status\": \"PASS/FAIL\", \"actual\": \"\", \"expected\": \"\", \"issue\": \"\" },\n    \"h1Count\": { \"status\": \"PASS/FAIL\", \"count\": 0, \"issue\": \"\" },\n    \"headingHierarchy\": { \"status\": \"PASS/FAIL\", \"issues\": [] },\n    \"canonical\": { \"status\": \"PASS/FAIL\", \"url\": \"\" },\n    \"robots\": { \"status\": \"PASS/FAIL\", \"noindex\": false },\n    \"openGraph\": { \"status\": \"PASS/FAIL\", \"missing\": [] },\n    \"twitterCard\": { \"status\": \"PASS/FAIL\", \"missing\": [] },\n    \"schema\": { \"status\": \"PASS/FAIL\", \"types\": [] }\n  },\n  \"technicalChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"httpStatus\": { \"status\": \"PASS/FAIL\", \"code\": 0 },\n    \"viewport\": { \"status\": \"PASS/FAIL\" },\n    \"errors\": { \"status\": \"PASS/FAIL\", \"found\": [] },\n    \"placeholders\": { \"status\": \"PASS/FAIL\", \"found\": [] }\n  },\n  \"formChecks\": {\n    \"overall\": \"PASS/FAIL/NA\",\n    \"count\": 0,\n    \"withProtection\": 0,\n    \"withoutProtection\": 0,\n    \"critical\": false\n  },\n  \"imageChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"total\": 0,\n    \"missingAlt\": 0,\n    \"placeholders\": 0\n  },\n  \"linkChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"internal\": 0,\n    \"external\": 0,\n    \"missingNewTab\": 0,\n    \"securityIssues\": 0\n  },\n  \"visualChecks\": {\n    \"overall\": \"PASS/FAIL/UNCERTAIN\",\n    \"desktop\": \"PASS/FAIL/UNCERTAIN\",\n    \"tablet\": \"PASS/FAIL/UNCERTAIN\",\n    \"mobile\": \"PASS/FAIL/UNCERTAIN\",\n    \"navigation\": \"PASS/FAIL/UNCERTAIN\",\n    \"footer\": \"PASS/FAIL/UNCERTAIN\",\n    \"issues\": []\n  },\n  \"performanceChecks\": {\n    \"overall\": \"PASS/FAIL/UNCERTAIN\",\n    \"mobile\": { \"performance\": null, \"accessibility\": null, \"seo\": null },\n    \"desktop\": { \"performance\": null, \"accessibility\": null, \"seo\": null }\n  },\n  \"criticalIssuesList\": [],\n  \"majorIssuesList\": [],\n  \"minorIssuesList\": [],\n  \"summary\": \"Brief summary of findings\",\n  \"recommendations\": []\n}`;\n\n// Build Claude API request\nconst content = [];\nif (desktopB64) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: desktopB64 } });\nif (tabletB64) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: tabletB64 } });\nif (mobileB64) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: mobileB64 } });\ncontent.push({ type: 'text', text: qaPrompt });\n\nreturn {\n  json: {\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 8192,\n    messages: [{ role: 'user', content }]\n  },\n  passthroughData: {\n    pageData,\n    metadata,\n    psMobile,\n    psDesktop\n  }\n};"
+      },
+      "id": "85679a0a-f823-4793-a48c-3f99495833e5",
+      "name": "Prepare Claude Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3952,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "3f5cf1a2-5ac3-4b4e-a29d-b75aac52027b",
+      "name": "Claude QA Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4176,
+        12672
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst content = response.content?.[0]?.text || '';\nconst passthrough = $input.first().passthroughData || {};\nconst pageData = passthrough.pageData || {};\n\nlet results;\ntry {\n  const clean = content.replace(/```json\\n?/g, '').replace(/\\n?```/g, '').trim();\n  results = JSON.parse(clean);\n  results.timestamp = new Date().toISOString();\n  results.pageId = pageData.id;\n  results.projectId = pageData.project_id;\n  results.rawMetadata = passthrough.metadata;\n  results.pagespeedMobile = passthrough.psMobile;\n  results.pagespeedDesktop = passthrough.psDesktop;\n} catch (e) {\n  results = {\n    pageUrl: pageData.page_url || '',\n    pageName: pageData.page_name || '',\n    pageId: pageData.id,\n    projectId: pageData.project_id,\n    overallStatus: 'ERROR',\n    clientReady: false,\n    criticalIssues: 1,\n    majorIssues: 0,\n    minorIssues: 0,\n    criticalIssuesList: ['QA analysis failed: ' + e.message],\n    majorIssuesList: [],\n    minorIssuesList: [],\n    summary: 'Analysis failed - manual review required',\n    error: true,\n    errorMessage: e.message,\n    timestamp: new Date().toISOString()\n  };\n}\n\nreturn [{ json: results }];"
+      },
+      "id": "88f14b1b-0b35-47ed-9ce3-1d150acaf231",
+      "name": "Parse Claude Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4384,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO qa_results (\n  page_id, project_id, overall_status, client_ready,\n  critical_issues, major_issues, minor_issues,\n  seo_checks, technical_checks, form_checks, image_checks, link_checks, visual_checks, performance_checks,\n  critical_issues_list, major_issues_list, minor_issues_list,\n  summary, recommendations, raw_metadata, created_at\n) VALUES (\n  '{{ $json.pageId }}',\n  '{{ $json.projectId }}',\n  '{{ $json.overallStatus }}',\n  {{ $json.clientReady }},\n  {{ $json.criticalIssues }},\n  {{ $json.majorIssues }},\n  {{ $json.minorIssues }},\n  '{{ JSON.stringify($json.seoChecks || {}) }}'::jsonb,\n  '{{ JSON.stringify($json.technicalChecks || {}) }}'::jsonb,\n  '{{ JSON.stringify($json.formChecks || {}) }}'::jsonb,\n  '{{ JSON.stringify($json.imageChecks || {}) }}'::jsonb,\n  '{{ JSON.stringify($json.linkChecks || {}) }}'::jsonb,\n  '{{ JSON.stringify($json.visualChecks || {}) }}'::jsonb,\n  '{{ JSON.stringify($json.performanceChecks || {}) }}'::jsonb,\n  ARRAY[{{ $json.criticalIssuesList?.map(i => \"'\" + i.replace(/'/g, \"''\") + \"'\").join(',') || '' }}]::text[],\n  ARRAY[{{ $json.majorIssuesList?.map(i => \"'\" + i.replace(/'/g, \"''\") + \"'\").join(',') || '' }}]::text[],\n  ARRAY[{{ $json.minorIssuesList?.map(i => \"'\" + i.replace(/'/g, \"''\") + \"'\").join(',') || '' }}]::text[],\n  '{{ ($json.summary || '').replace(/'/g, \"''\") }}',\n  ARRAY[{{ $json.recommendations?.map(r => \"'\" + r.replace(/'/g, \"''\") + \"'\").join(',') || '' }}]::text[],\n  '{{ JSON.stringify($json.rawMetadata || {}) }}'::jsonb,\n  NOW()\n)\nON CONFLICT (page_id) DO UPDATE SET\n  overall_status = EXCLUDED.overall_status,\n  client_ready = EXCLUDED.client_ready,\n  critical_issues = EXCLUDED.critical_issues,\n  major_issues = EXCLUDED.major_issues,\n  minor_issues = EXCLUDED.minor_issues,\n  seo_checks = EXCLUDED.seo_checks,\n  technical_checks = EXCLUDED.technical_checks,\n  form_checks = EXCLUDED.form_checks,\n  image_checks = EXCLUDED.image_checks,\n  link_checks = EXCLUDED.link_checks,\n  visual_checks = EXCLUDED.visual_checks,\n  performance_checks = EXCLUDED.performance_checks,\n  critical_issues_list = EXCLUDED.critical_issues_list,\n  major_issues_list = EXCLUDED.major_issues_list,\n  minor_issues_list = EXCLUDED.minor_issues_list,\n  summary = EXCLUDED.summary,\n  recommendations = EXCLUDED.recommendations,\n  raw_metadata = EXCLUDED.raw_metadata,\n  updated_at = NOW()\nRETURNING *;",
+        "options": {}
+      },
+      "id": "d3176682-539e-4445-b10a-3bcc9f4cdfbd",
+      "name": "Save QA Results",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        4608,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE pages SET \n  status = CASE WHEN '{{ $('Parse Claude Response').first().json.overallStatus }}' = 'ERROR' THEN 'error' ELSE 'completed' END,\n  completed_at = NOW()\nWHERE id = '{{ $('Parse Claude Response').first().json.pageId }}';",
+        "options": {}
+      },
+      "id": "a9b1fc40-8d9f-444d-96f6-45ff29443907",
+      "name": "Update Page Completed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        4832,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE projects SET \n  pages_completed = (SELECT COUNT(*) FROM pages WHERE project_id = '{{ $('Parse Claude Response').first().json.projectId }}' AND status IN ('completed', 'error')),\n  status = CASE \n    WHEN (SELECT COUNT(*) FROM pages WHERE project_id = '{{ $('Parse Claude Response').first().json.projectId }}' AND status = 'pending') = 0 THEN 'completed'\n    ELSE 'in_progress'\n  END,\n  updated_at = NOW()\nWHERE id = '{{ $('Parse Claude Response').first().json.projectId }}';",
+        "options": {}
+      },
+      "id": "b0573ad2-70a0-491a-8ee5-6fa941e648a9",
+      "name": "Update Project Progress",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        5056,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize Start Input').first().json.callback_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"type\": \"page_completed\",\n  \"project_id\": \"{{ $('Parse Claude Response').first().json.projectId }}\",\n  \"page_id\": \"{{ $('Parse Claude Response').first().json.pageId }}\",\n  \"page_url\": \"{{ $('Parse Claude Response').first().json.pageUrl }}\",\n  \"status\": \"{{ $('Parse Claude Response').first().json.overallStatus }}\",\n  \"client_ready\": {{ $('Parse Claude Response').first().json.clientReady }},\n  \"critical_issues\": {{ $('Parse Claude Response').first().json.criticalIssues }},\n  \"major_issues\": {{ $('Parse Claude Response').first().json.majorIssues }},\n  \"minor_issues\": {{ $('Parse Claude Response').first().json.minorIssues }},\n  \"summary\": \"{{ $('Parse Claude Response').first().json.summary }}\"\n}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "0963b3ea-d6ac-465a-b27d-4864fe9ae2f1",
+      "name": "Callback Page Completed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5264,
+        13008
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.NOTIFICATION_EMAIL }}",
+        "subject": "=[CRITICAL] QA Alert: {{ $('Parse Claude Response').first().json.pageName }}",
+        "message": "Critical issues found on {{ $('Parse Claude Response').first().json.pageUrl }}\n\nCritical Issues: {{ $('Parse Claude Response').first().json.criticalIssues }}\nMajor Issues: {{ $('Parse Claude Response').first().json.majorIssues }}\n\nIssues:\n{{ $('Parse Claude Response').first().json.criticalIssuesList?.join('\\n') }}\n\nSummary: {{ $('Parse Claude Response').first().json.summary }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5488,
+        12480
+      ],
+      "id": "177d5852-98f8-4c6d-abe4-8f3ac9d290b8",
+      "name": "Email Critical Alert",
+      "webhookId": "5f306117-bfdf-448c-8326-df66acbc6da2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.NOTIFICATION_EMAIL }}",
+        "subject": "=[QA Review] {{ $('Parse Claude Response').first().json.pageName }} - Major Issues",
+        "message": "Major issues found on {{ $('Parse Claude Response').first().json.pageUrl }}\n\nMajor Issues: {{ $('Parse Claude Response').first().json.majorIssues }}\nMinor Issues: {{ $('Parse Claude Response').first().json.minorIssues }}\n\nIssues:\n{{ $('Parse Claude Response').first().json.majorIssuesList?.join('\\n') }}\n\nSummary: {{ $('Parse Claude Response').first().json.summary }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5488,
+        12688
+      ],
+      "id": "5b54fee0-ded1-4374-9068-cb2bdffba870",
+      "name": "Email Major Alert",
+      "webhookId": "606a86cf-16fb-4e80-8277-a6bc7636263c"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.NOTIFICATION_EMAIL }}",
+        "subject": "=[QA Passed] {{ $('Parse Claude Response').first().json.pageName }} - Ready",
+        "message": "QA Passed for {{ $('Parse Claude Response').first().json.pageUrl }}\n\nThis page is ready for client delivery.\n\nMinor Issues: {{ $('Parse Claude Response').first().json.minorIssues }}\n\nSummary: {{ $('Parse Claude Response').first().json.summary }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5488,
+        12880
+      ],
+      "id": "f48dcfff-15e8-4e2d-9bf8-9492bcb37c36",
+      "name": "Email Pass Notification",
+      "webhookId": "0d70134d-43bd-490c-97eb-f84747733de7"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5712,
+        12672
+      ],
+      "id": "5b4131b8-8721-42e7-b0aa-a5c0ac0a1473",
+      "name": "Merge After Email"
+    },
+    {
+      "parameters": {},
+      "id": "9b4211f2-25c3-4b1e-9500-83cef835e15a",
+      "name": "Loop Back",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        5936,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "9dfeb468-0c3d-400d-a345-b3eab29233b3",
+      "name": "Process Each Page1",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1968,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.page_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "deb168b3-0574-438b-91d1-f3bce8b92d0d",
+      "name": "Fetch Page HTML1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2416,
+        12672
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst pageData = $('Update Page Processing').first().json;\n\nconst pageUrl = pageData.page_url || '';\nconst html = response.body || '';\nconst statusCode = response.statusCode || 200;\nconst headers = response.headers || {};\n\n// Helper functions\nfunction extractDomain(url) {\n  if (!url) return '';\n  return url.replace(/^https?:\\/\\//, '').split('/')[0].split(':')[0].toLowerCase();\n}\n\nfunction extractMeta(html, name) {\n  if (typeof html !== 'string') return null;\n  const patterns = [\n    new RegExp('<meta[^>]*(?:name|property)=[\"\\']' + name + '[\"\\'][^>]*content=[\"\\']([^\"\\']*)[\"\\']}', 'i'),\n    new RegExp('<meta[^>]*content=[\"\\']([^\"\\']*)[\"\\']}[^>]*(?:name|property)=[\"\\']' + name + '[\"\\']', 'i')\n  ];\n  for (const p of patterns) {\n    const m = html.match(p);\n    if (m) return m[1];\n  }\n  return null;\n}\n\nfunction extractTitle(html) {\n  const m = html.match(/<title[^>]*>([^<]*)<\\/title>/i);\n  return m ? m[1].trim() : null;\n}\n\nfunction countH1(html) {\n  return (html.match(/<h1[^>]*>/gi) || []).length;\n}\n\nfunction extractH1Content(html) {\n  return (html.match(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/gi) || []).map(m => m.replace(/<[^>]*>/g, '').trim()).filter(t => t);\n}\n\nfunction checkHeadingHierarchy(html) {\n  const headings = [];\n  const pattern = /<(h[1-6])[^>]*>([\\s\\S]*?)<\\/\\1>/gi;\n  let m;\n  while ((m = pattern.exec(html)) !== null && headings.length < 50) {\n    headings.push({ level: parseInt(m[1][1]), text: m[2].replace(/<[^>]*>/g, '').trim() });\n  }\n  const issues = [];\n  for (let i = 1; i < headings.length; i++) {\n    if (headings[i].level > headings[i-1].level + 1) {\n      issues.push('Skipped: H' + headings[i-1].level + ' to H' + headings[i].level);\n    }\n  }\n  return { headings: headings.slice(0, 15), issues, valid: issues.length === 0 };\n}\n\nfunction findPlaceholders(html) {\n  const patterns = [/lorem ipsum/gi, /\\[[^\\]]{1,30}\\]/g, /TODO:/gi, /FIXME:/gi, /example\\.com/gi, /\\{\\{[^}]+\\}\\}/g];\n  const found = [];\n  for (const p of patterns) {\n    const m = html.match(p);\n    if (m) found.push(...m.slice(0, 3));\n  }\n  return [...new Set(found)].slice(0, 10);\n}\n\nfunction checkCanonical(html, pageUrl) {\n  const m = html.match(/<link[^>]*rel=[\"']canonical[\"'][^>]*href=[\"']([^\"']*)[\"']/i) ||\n            html.match(/<link[^>]*href=[\"']([^\"']*)[\"'][^>]*rel=[\"']canonical[\"']/i);\n  return m ? { exists: true, url: m[1], matches: m[1] === pageUrl } : { exists: false, url: null, matches: false };\n}\n\nfunction checkRobots(html) {\n  const robots = extractMeta(html, 'robots');\n  return {\n    exists: !!robots,\n    content: robots,\n    noindex: robots ? robots.toLowerCase().includes('noindex') : false,\n    nofollow: robots ? robots.toLowerCase().includes('nofollow') : false\n  };\n}\n\nfunction checkOG(html) {\n  return {\n    title: extractMeta(html, 'og:title'),\n    description: extractMeta(html, 'og:description'),\n    image: extractMeta(html, 'og:image'),\n    url: extractMeta(html, 'og:url')\n  };\n}\n\nfunction checkTwitter(html) {\n  return {\n    card: extractMeta(html, 'twitter:card'),\n    title: extractMeta(html, 'twitter:title'),\n    image: extractMeta(html, 'twitter:image')\n  };\n}\n\nfunction checkViewport(html) {\n  const vp = extractMeta(html, 'viewport');\n  return { exists: !!vp, content: vp, mobileOptimized: vp ? vp.includes('width=device-width') : false };\n}\n\nfunction findForms(html) {\n  const forms = [];\n  const pattern = /<form[^>]*>([\\s\\S]*?)<\\/form>/gi;\n  let m, idx = 0;\n  while ((m = pattern.exec(html)) !== null && idx < 10) {\n    const formHtml = m[0];\n    const hasRecaptcha = /recaptcha|g-recaptcha/i.test(formHtml);\n    const hasHcaptcha = /hcaptcha|h-captcha/i.test(formHtml);\n    const hasTurnstile = /cf-turnstile/i.test(formHtml);\n    const hasHoneypot = /honeypot|hp-field|bot-field/i.test(formHtml);\n    const hasNonce = /nonce|csrf|_token|_wpnonce/i.test(formHtml);\n    const inputs = (m[1].match(/<input/gi) || []).length;\n    forms.push({\n      inputs,\n      spamProtection: hasRecaptcha || hasHcaptcha || hasTurnstile || hasHoneypot || hasNonce,\n      protectionType: hasRecaptcha ? 'reCAPTCHA' : hasHcaptcha ? 'hCaptcha' : hasTurnstile ? 'Turnstile' : hasHoneypot ? 'Honeypot' : hasNonce ? 'Nonce' : 'None'\n    });\n    idx++;\n  }\n  return forms;\n}\n\nfunction findImages(html) {\n  const images = [];\n  const pattern = /<img[^>]*>/gi;\n  let m, idx = 0;\n  while ((m = pattern.exec(html)) !== null && idx < 50) {\n    const src = (m[0].match(/src=[\"']([^\"']*)[\"']/i) || [])[1] || '';\n    const alt = m[0].match(/alt=[\"']([^\"']*)[\"']/i);\n    images.push({\n      src: src.substring(0, 200),\n      hasAlt: alt !== null,\n      isPlaceholder: /placeholder|dummy|via\\.placeholder/i.test(src)\n    });\n    idx++;\n  }\n  return images;\n}\n\nfunction findLinks(html, pageUrl) {\n  const internal = [], external = [];\n  const pattern = /<a[^>]*href=[\"']([^\"'#][^\"']*)[\"'][^>]*>/gi;\n  const domain = extractDomain(pageUrl);\n  let m;\n  while ((m = pattern.exec(html)) !== null && (internal.length + external.length) < 100) {\n    const href = m[1];\n    if (/^(javascript:|mailto:|tel:)/i.test(href)) continue;\n    const hasBlank = /target=[\"']_blank[\"']/i.test(m[0]);\n    const hasNoopener = /rel=[\"'][^\"']*noopener/i.test(m[0]);\n    let isExt = false, fullUrl = href;\n    if (href.startsWith('http')) {\n      const linkDomain = extractDomain(href);\n      isExt = linkDomain && !linkDomain.includes(domain) && !domain.includes(linkDomain);\n    } else {\n      fullUrl = 'https://' + domain + (href.startsWith('/') ? href : '/' + href);\n    }\n    const data = { href: fullUrl.substring(0, 300), newTab: hasBlank, noopener: hasNoopener, secure: !hasBlank || hasNoopener };\n    if (isExt) { data.domain = extractDomain(href); external.push(data); } else { internal.push(data); }\n  }\n  return { internal: internal.slice(0, 50), external: external.slice(0, 30) };\n}\n\nfunction findSchemas(html) {\n  const schemas = [];\n  const pattern = /<script[^>]*type=[\"']application\\/ld\\+json[\"'][^>]*>([\\s\\S]*?)<\\/script>/gi;\n  let m;\n  while ((m = pattern.exec(html)) !== null && schemas.length < 10) {\n    try {\n      const s = JSON.parse(m[1].trim());\n      schemas.push({ type: s['@type'] || 'Unknown', valid: true });\n    } catch (e) {\n      schemas.push({ valid: false, error: 'Invalid JSON-LD' });\n    }\n  }\n  return schemas;\n}\n\nfunction checkWordPress(html) {\n  return {\n    isWP: /wp-content|wp-includes|wordpress/i.test(html),\n    hasBricks: /bricks-|brxe-/i.test(html),\n    hasElementor: /elementor/i.test(html),\n    hasYoast: /yoast/i.test(html),\n    hasRankMath: /rank-math/i.test(html)\n  };\n}\n\nfunction findErrors(html) {\n  const errors = [];\n  if (/PHP (Fatal|Warning|Notice|Parse) error/i.test(html)) errors.push('PHP error visible');\n  if (/Uncaught (Error|Exception)/i.test(html)) errors.push('JS error in HTML');\n  if (/wp-die|wp_die/i.test(html)) errors.push('WP die() called');\n  if (/(database|mysql) error/i.test(html)) errors.push('Database error');\n  return errors;\n}\n\nfunction checkCopyright(html) {\n  const year = new Date().getFullYear();\n  const m = html.match(/©\\s*(\\d{4})/i) || html.match(/copyright\\s*(\\d{4})/i);\n  if (m) {\n    const y = parseInt(m[1]);\n    return { found: true, year: y, current: y === year, outdated: y < year };\n  }\n  return { found: false, year: null, current: false };\n}\n\n// Parse everything\nconst images = findImages(html);\nconst forms = findForms(html);\nconst links = findLinks(html, pageUrl);\n\nconst metadata = {\n  statusCode,\n  contentType: headers['content-type'] || null,\n  title: extractTitle(html),\n  metaDescription: extractMeta(html, 'description'),\n  h1Count: countH1(html),\n  h1Content: extractH1Content(html),\n  headingHierarchy: checkHeadingHierarchy(html),\n  canonical: checkCanonical(html, pageUrl),\n  robots: checkRobots(html),\n  viewport: checkViewport(html),\n  openGraph: checkOG(html),\n  twitterCard: checkTwitter(html),\n  schemas: findSchemas(html),\n  forms,\n  formsCount: forms.length,\n  formsWithProtection: forms.filter(f => f.spamProtection).length,\n  images,\n  imagesCount: images.length,\n  imagesMissingAlt: images.filter(i => !i.hasAlt).length,\n  imagesPlaceholder: images.filter(i => i.isPlaceholder).length,\n  internalLinks: links.internal,\n  externalLinks: links.external,\n  internalCount: links.internal.length,\n  externalCount: links.external.length,\n  externalMissingNewTab: links.external.filter(l => !l.newTab).length,\n  externalInsecure: links.external.filter(l => !l.secure).length,\n  placeholders: findPlaceholders(html),\n  errors: findErrors(html),\n  copyright: checkCopyright(html),\n  wordpress: checkWordPress(html),\n  htmlLength: html.length,\n  hasDoctype: html.trim().toLowerCase().startsWith('<!doctype'),\n  lang: (html.match(/<html[^>]*lang=[\"']([^\"']*)[\"']/i) || [])[1] || null\n};\n\nreturn [{\n  json: {\n    ...pageData,\n    metadata,\n    fetchSuccess: statusCode >= 200 && statusCode < 400\n  }\n}];"
+      },
+      "id": "c51ac030-28cf-4995-872b-b7218fce35a0",
+      "name": "Parse Page Metadata1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        12672
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Parse Claude Response').first().json.criticalIssues }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    },
+                    "id": "c2609eff-0603-420b-8b9c-68a3ac5f615c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Critical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Parse Claude Response').first().json.majorIssues }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    },
+                    "id": "10e94f1f-9cea-4caa-bbfe-4f088978a0cf"
+                  },
+                  {
+                    "leftValue": "={{ $('Parse Claude Response').first().json.criticalIssues }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "fbc1a415-f03b-4ee4-b4d5-13c72233569f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Major"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Parse Claude Response').first().json.overallStatus }}",
+                    "rightValue": "PASS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c5bce9cb-1988-4023-9a84-88cf23da997e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Pass"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        5264,
+        12672
+      ],
+      "id": "54e14659-9d0e-4602-a432-e9607031b3f5",
+      "name": "Route by Severity1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['page_url'] }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "617322a6-b880-47bd-b57e-c42d4debc47b",
+      "name": "Fetch Page HTML",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2960,
+        14928
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// FIXED Parse Page Metadata Code for n8n - v2\n// Copy this entire code into your \"Parse Page Metadata\" Code node\n\nconst response = $input.first().json;\n\n// Try to get pageData from Process Each Page node, fallback to input data\nlet pageData = {};\ntry {\n  pageData = $('Process Each Page').first().json || {};\n} catch (e) {\n  // If Process Each Page hasn't run, try to get page_url from input or use empty\n  pageData = response || {};\n}\n\nconst pageUrl = pageData['page_url'] || response['page_url'] || '';\nconst html = response.body || response.data || response || '';\nconst statusCode = response.statusCode || response.status || 200;\nconst headers = response.headers || {};\n\n// Helper function to extract domain without using URL constructor\nfunction extractDomain(url) {\n  if (!url) return '';\n  try {\n    let domain = url.replace(/^https?:\\/\\//, '');\n    domain = domain.split('/')[0];\n    domain = domain.split(':')[0];\n    return domain.toLowerCase();\n  } catch (e) {\n    return '';\n  }\n}\n\n// Parse HTML for metadata\nfunction extractMeta(html, name) {\n  if (typeof html !== 'string') return null;\n  const patterns = [\n    new RegExp(`<meta\\\\s+name=[\"']${name}[\"']\\\\s+content=[\"']([^\"']*)[\"']`, 'i'),\n    new RegExp(`<meta\\\\s+content=[\"']([^\"']*)[\"']\\\\s+name=[\"']${name}[\"']`, 'i'),\n    new RegExp(`<meta\\\\s+property=[\"']${name}[\"']\\\\s+content=[\"']([^\"']*)[\"']`, 'i'),\n    new RegExp(`<meta\\\\s+content=[\"']([^\"']*)[\"']\\\\s+property=[\"']${name}[\"']`, 'i')\n  ];\n  for (const pattern of patterns) {\n    const match = html.match(pattern);\n    if (match) return match[1];\n  }\n  return null;\n}\n\nfunction extractTitle(html) {\n  if (typeof html !== 'string') return null;\n  const match = html.match(/<title[^>]*>([^<]*)<\\/title>/i);\n  return match ? match[1].trim() : null;\n}\n\nfunction countH1Tags(html) {\n  if (typeof html !== 'string') return 0;\n  const matches = html.match(/<h1[^>]*>/gi);\n  return matches ? matches.length : 0;\n}\n\nfunction extractH1Content(html) {\n  if (typeof html !== 'string') return [];\n  const matches = html.match(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/gi);\n  if (!matches) return [];\n  return matches.map(m => m.replace(/<[^>]*>/g, '').trim()).filter(t => t);\n}\n\nfunction checkHeadingHierarchy(html) {\n  if (typeof html !== 'string') return { headings: [], issues: [], valid: true };\n  const headings = [];\n  const pattern = /<(h[1-6])[^>]*>([\\s\\S]*?)<\\/\\1>/gi;\n  let match;\n  while ((match = pattern.exec(html)) !== null && headings.length < 50) {\n    headings.push({ level: parseInt(match[1][1]), text: match[2].replace(/<[^>]*>/g, '').trim() });\n  }\n  \n  const issues = [];\n  for (let i = 1; i < headings.length; i++) {\n    const prevLevel = headings[i-1].level;\n    const currLevel = headings[i].level;\n    if (currLevel > prevLevel + 1) {\n      issues.push(`Skipped heading level: H${prevLevel} to H${currLevel}`);\n    }\n  }\n  return { headings: headings.slice(0, 10), issues, valid: issues.length === 0 };\n}\n\nfunction findPlaceholderContent(html) {\n  if (typeof html !== 'string') return [];\n  const patterns = [\n    /lorem ipsum/gi,\n    /\\[[^\\]]{1,30}\\]/g,\n    /TODO:/gi,\n    /FIXME:/gi,\n    /example\\.com/gi,\n    /test@test/gi,\n    /xxx+/gi\n  ];\n  const found = [];\n  for (const pattern of patterns) {\n    const matches = html.match(pattern);\n    if (matches) {\n      found.push(...matches.slice(0, 3));\n    }\n  }\n  return [...new Set(found)].slice(0, 10);\n}\n\nfunction checkCanonicalUrl(html, pageUrl) {\n  if (typeof html !== 'string') return { exists: false, url: null, matchesPage: false };\n  const match = html.match(/<link\\s+rel=[\"']canonical[\"']\\s+href=[\"']([^\"']*)[\"']/i) ||\n                html.match(/<link\\s+href=[\"']([^\"']*)[\"']\\s+rel=[\"']canonical[\"']/i);\n  return match ? { exists: true, url: match[1], matchesPage: match[1] === pageUrl } : { exists: false, url: null, matchesPage: false };\n}\n\nfunction checkRobotsMeta(html) {\n  const robots = extractMeta(html, 'robots');\n  return {\n    exists: !!robots,\n    content: robots,\n    noindex: robots ? robots.toLowerCase().includes('noindex') : false,\n    nofollow: robots ? robots.toLowerCase().includes('nofollow') : false\n  };\n}\n\nfunction checkOpenGraph(html) {\n  return {\n    ogTitle: extractMeta(html, 'og:title'),\n    ogDescription: extractMeta(html, 'og:description'),\n    ogImage: extractMeta(html, 'og:image'),\n    ogUrl: extractMeta(html, 'og:url'),\n    ogType: extractMeta(html, 'og:type')\n  };\n}\n\nfunction checkTwitterCard(html) {\n  return {\n    twitterCard: extractMeta(html, 'twitter:card'),\n    twitterTitle: extractMeta(html, 'twitter:title'),\n    twitterDescription: extractMeta(html, 'twitter:description'),\n    twitterImage: extractMeta(html, 'twitter:image')\n  };\n}\n\nfunction checkViewport(html) {\n  const viewport = extractMeta(html, 'viewport');\n  return {\n    exists: !!viewport,\n    content: viewport,\n    mobileOptimized: viewport ? viewport.includes('width=device-width') : false\n  };\n}\n\nfunction checkCharset(html) {\n  if (typeof html !== 'string') return null;\n  const match = html.match(/<meta\\s+charset=[\"']([^\"']*)[\"']/i);\n  return match ? match[1] : null;\n}\n\nfunction findForms(html) {\n  if (typeof html !== 'string') return [];\n  const forms = [];\n  const formPattern = /<form[^>]*>([\\s\\S]*?)<\\/form>/gi;\n  let match;\n  let formIndex = 0;\n  \n  while ((match = formPattern.exec(html)) !== null && formIndex < 10) {\n    const formHtml = match[0];\n    const formContent = match[1];\n    \n    const hasRecaptcha = /recaptcha|g-recaptcha/i.test(formHtml);\n    const hasHcaptcha = /hcaptcha|h-captcha/i.test(formHtml);\n    const hasTurnstile = /cf-turnstile|turnstile/i.test(formHtml);\n    const hasHoneypot = /honeypot|hp-field|bot-field|trap/i.test(formHtml);\n    const hasNonce = /nonce|csrf|_token|_wpnonce/i.test(formHtml);\n    const inputCount = (formContent.match(/<input/gi) || []).length;\n    const hasSubmit = /<(input|button)[^>]*type=[\"']submit[\"']/i.test(formHtml) || \n                      /<button[^>]*>/.test(formHtml);\n    const actionMatch = formHtml.match(/action=[\"']([^\"']*)[\"']/i);\n    \n    forms.push({\n      hasRecaptcha,\n      hasHcaptcha,\n      hasTurnstile,\n      hasHoneypot,\n      hasNonce,\n      inputCount,\n      hasSubmit,\n      action: actionMatch ? actionMatch[1] : null,\n      spamProtection: hasRecaptcha || hasHcaptcha || hasTurnstile || hasHoneypot || hasNonce,\n      spamProtectionType: hasRecaptcha ? 'reCAPTCHA' : \n                          hasHcaptcha ? 'hCaptcha' : \n                          hasTurnstile ? 'Turnstile' : \n                          hasHoneypot ? 'Honeypot' : \n                          hasNonce ? 'Nonce/CSRF' : 'None'\n    });\n    formIndex++;\n  }\n  return forms;\n}\n\nfunction findImages(html) {\n  if (typeof html !== 'string') return [];\n  const images = [];\n  const imgPattern = /<img[^>]*>/gi;\n  let match;\n  let imgIndex = 0;\n  \n  while ((match = imgPattern.exec(html)) !== null && imgIndex < 50) {\n    const imgTag = match[0];\n    const srcMatch = imgTag.match(/src=[\"']([^\"']*)[\"']/i);\n    const altMatch = imgTag.match(/alt=[\"']([^\"']*)[\"']/i);\n    \n    const src = srcMatch ? srcMatch[1] : '';\n    const alt = altMatch ? altMatch[1] : null;\n    \n    images.push({\n      src: src.substring(0, 200),\n      hasAlt: alt !== null,\n      altText: alt ? alt.substring(0, 100) : null,\n      isPlaceholder: /placeholder|dummy|example|via\\.placeholder/i.test(src),\n      isDataUri: src.startsWith('data:'),\n      isEmpty: !src || src === '#'\n    });\n    imgIndex++;\n  }\n  return images;\n}\n\nfunction findExternalLinks(html, pageUrl) {\n  if (typeof html !== 'string') return [];\n  const links = [];\n  const linkPattern = /<a[^>]*href=[\"']([^\"']*http[^\"']*)[\"'][^>]*>/gi;\n  const pageDomain = extractDomain(pageUrl);\n  let match;\n  let linkIndex = 0;\n  \n  if (!pageDomain) {\n    return links;\n  }\n  \n  while ((match = linkPattern.exec(html)) !== null && linkIndex < 30) {\n    const href = match[1];\n    const linkDomain = extractDomain(href);\n    \n    if (linkDomain && !linkDomain.includes(pageDomain) && !pageDomain.includes(linkDomain)) {\n      const fullTag = match[0];\n      const hasTargetBlank = /target=[\"']_blank[\"']/i.test(fullTag);\n      const hasNoopener = /rel=[\"'][^\"']*noopener[^\"']*[\"']/i.test(fullTag);\n      const hasNoreferrer = /rel=[\"'][^\"']*noreferrer[^\"']*[\"']/i.test(fullTag);\n      \n      links.push({\n        href: href.substring(0, 200),\n        domain: linkDomain,\n        opensInNewTab: hasTargetBlank,\n        hasNoopener,\n        hasNoreferrer,\n        secure: !hasTargetBlank || (hasNoopener || hasNoreferrer)\n      });\n      linkIndex++;\n    }\n  }\n  return links;\n}\n\nfunction checkSchema(html) {\n  if (typeof html !== 'string') return [];\n  const jsonLdPattern = /<script\\s+type=[\"']application\\/ld\\+json[\"'][^>]*>([\\s\\S]*?)<\\/script>/gi;\n  const schemas = [];\n  let match;\n  \n  while ((match = jsonLdPattern.exec(html)) !== null && schemas.length < 10) {\n    try {\n      const schemaText = match[1].trim();\n      const schema = JSON.parse(schemaText);\n      schemas.push({\n        type: schema['@type'] || (Array.isArray(schema['@graph']) ? 'Graph' : 'Unknown'),\n        valid: true\n      });\n    } catch (e) {\n      schemas.push({ valid: false, error: 'Invalid JSON-LD' });\n    }\n  }\n  return schemas;\n}\n\nfunction checkWordPressIndicators(html) {\n  if (typeof html !== 'string') return { isWordPress: false, hasBricks: false };\n  const generatorMeta = extractMeta(html, 'generator');\n  return {\n    isWordPress: /wp-content|wp-includes|wordpress/i.test(html),\n    hasBricks: /bricks-|brxe-/i.test(html),\n    hasElementor: /elementor/i.test(html),\n    hasWooCommerce: /woocommerce|wc-/i.test(html),\n    hasYoast: /yoast/i.test(html),\n    hasRankMath: /rank-math/i.test(html),\n    wpVersion: generatorMeta && generatorMeta.includes('WordPress') ? \n               generatorMeta.replace('WordPress ', '') : null,\n    generatorMeta: generatorMeta\n  };\n}\n\nfunction findErrorIndicators(html) {\n  if (typeof html !== 'string') return [];\n  const indicators = [];\n  \n  if (/PHP (Fatal|Warning|Notice|Parse) error/i.test(html)) {\n    indicators.push('PHP error visible on page');\n  }\n  if (/Uncaught (Error|Exception|TypeError|ReferenceError)/i.test(html)) {\n    indicators.push('JavaScript error in HTML');\n  }\n  if (/wp-die|wp_die/i.test(html)) {\n    indicators.push('WordPress die() called');\n  }\n  if (/(database|mysql|mysqli|sql) error/i.test(html)) {\n    indicators.push('Database error visible');\n  }\n  if (/WP_DEBUG.*true/i.test(html)) {\n    indicators.push('WordPress debug mode enabled');\n  }\n  if (/<div[^>]*class=[\"'][^\"']*php-error[^\"']*[\"']/i.test(html)) {\n    indicators.push('PHP error container detected');\n  }\n  \n  return indicators;\n}\n\n// Ensure html is a string\nconst htmlString = typeof html === 'string' ? html : '';\n\n// Extract all metadata\nconst images = findImages(htmlString);\nconst forms = findForms(htmlString);\nconst externalLinks = findExternalLinks(htmlString, pageUrl);\n\nconst metadata = {\n  statusCode,\n  contentType: headers['content-type'] || null,\n  serverHeader: headers['server'] || null,\n  xPoweredBy: headers['x-powered-by'] || null,\n  \n  title: extractTitle(htmlString),\n  metaDescription: extractMeta(htmlString, 'description'),\n  metaKeywords: extractMeta(htmlString, 'keywords'),\n  author: extractMeta(htmlString, 'author'),\n  \n  h1Count: countH1Tags(htmlString),\n  h1Content: extractH1Content(htmlString),\n  headingHierarchy: checkHeadingHierarchy(htmlString),\n  \n  canonical: checkCanonicalUrl(htmlString, pageUrl),\n  robots: checkRobotsMeta(htmlString),\n  viewport: checkViewport(htmlString),\n  charset: checkCharset(htmlString),\n  \n  openGraph: checkOpenGraph(htmlString),\n  twitterCard: checkTwitterCard(htmlString),\n  schemas: checkSchema(htmlString),\n  \n  forms: forms,\n  formsCount: forms.length,\n  formsWithSpamProtection: forms.filter(f => f.spamProtection).length,\n  \n  images: images,\n  imagesCount: images.length,\n  imagesMissingAlt: images.filter(i => !i.hasAlt).length,\n  imagesPlaceholder: images.filter(i => i.isPlaceholder).length,\n  \n  externalLinks: externalLinks,\n  externalLinksCount: externalLinks.length,\n  externalLinksMissingNewTab: externalLinks.filter(l => !l.opensInNewTab).length,\n  externalLinksInsecure: externalLinks.filter(l => !l.secure).length,\n  \n  placeholderContent: findPlaceholderContent(htmlString),\n  errorIndicators: findErrorIndicators(htmlString),\n  \n  wordpress: checkWordPressIndicators(htmlString),\n  \n  htmlLength: htmlString.length,\n  hasDoctype: htmlString.trim().toLowerCase().startsWith('<!doctype'),\n  lang: htmlString.match(/<html[^>]*lang=[\"']([^\"']*)[\"']/i)?.[1] || null\n};\n\nreturn [{ \n  json: {\n    ...pageData,\n    metadata,\n    fetchSuccess: statusCode >= 200 && statusCode < 400\n  }\n}];"
+      },
+      "id": "d0a734b0-3530-43d2-9584-662f6e631e8e",
+      "name": "Parse Page Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        14928
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json['Critical Issues'] }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    },
+                    "id": "critical-check"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Critical Issues Found"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "major-check",
+                    "leftValue": "={{ $json['Major Issues'] }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  },
+                  {
+                    "id": "no-critical",
+                    "leftValue": "={{ $json['Critical Issues'] }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Major Issues Only"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "all-pass",
+                    "leftValue": "={{ $json['Overall Status'] }}",
+                    "rightValue": "PASS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "All Passed"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        4736,
+        15264
+      ],
+      "id": "3be1bab0-a907-470c-bf78-77ab943ba590",
+      "name": "Route by Severity"
+    },
+    {
+      "parameters": {
+        "sendTo": "jared@elevatedaudience.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5216,
+        15104
+      ],
+      "id": "985e2208-4289-4474-ad4d-c9c0f27ac0b0",
+      "name": "Send Critical Email",
+      "webhookId": "f00bce8d-1a35-44b3-9a5a-64d448cfc39f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZjdUDnz2pYszf6tU",
+          "name": "support@elevatedaudience.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "jared@elevatedaudience.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5216,
+        15280
+      ],
+      "id": "e7c13cfe-ccc2-415f-8971-c6eee369fb18",
+      "name": "Send Major Email",
+      "webhookId": "21387822-fb3e-4c1e-8672-634aab592aba",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZjdUDnz2pYszf6tU",
+          "name": "support@elevatedaudience.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "jared@elevatedaudience.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5216,
+        15472
+      ],
+      "id": "ae4ebf47-a316-4535-ac97-2f21b133c77d",
+      "name": "Send Pass Email",
+      "webhookId": "fb593cb6-7ee8-41c8-ad1f-dced2fa1c53d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZjdUDnz2pYszf6tU",
+          "name": "support@elevatedaudience.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5456,
+        15264
+      ],
+      "id": "39634c18-fbb7-410d-ba1d-802b81d76057",
+      "name": "Merge Before Loop"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4",
+          "mode": "list",
+          "cachedResultName": "N8N- AUTOMATED WEB QA",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Links",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2320,
+        15248
+      ],
+      "id": "a136938f-4722-4f9c-8c79-2634a43cf8f6",
+      "name": "Read QA Pages1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jhAPSCmuBDbvraEG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all inputs\nconst allItems = $input.all();\nconst metadataItem = $('Parse Page Metadata').first()?.json || {};\nconst pageData = metadataItem;\nconst metadata = pageData.metadata || {};\n\n// Get screenshots\nlet desktopBase64 = null;\nlet tabletBase64 = null;\nlet mobileBase64 = null;\n\ntry {\n  const desktop = $('Screenshot Desktop1').all();\n  if (desktop?.[0]?.binary?.data) {\n    const b = desktop[0].binary.data;\n    desktopBase64 = Buffer.isBuffer(b.data) ? b.data.toString('base64') : b.data;\n  }\n} catch (e) { console.log('Desktop error:', e.message); }\n\ntry {\n  const tablet = $('Screenshot Tablet1').all();\n  if (tablet?.[0]?.binary?.data) {\n    const b = tablet[0].binary.data;\n    tabletBase64 = Buffer.isBuffer(b.data) ? b.data.toString('base64') : b.data;\n  }\n} catch (e) { console.log('Tablet error:', e.message); }\n\ntry {\n  const mobile = $('Screenshot Mobile2').all();\n  if (mobile?.[0]?.binary?.data) {\n    const b = mobile[0].binary.data;\n    mobileBase64 = Buffer.isBuffer(b.data) ? b.data.toString('base64') : b.data;\n  }\n} catch (e) { console.log('Mobile error:', e.message); }\n\n// Get PageSpeed data\nlet pagespeedMobile = null;\nlet pagespeedDesktop = null;\n\ntry {\n  const psMobile = $('PageSpeed Mobile2').first()?.json;\n  if (psMobile?.lighthouseResult) {\n    const cats = psMobile.lighthouseResult.categories;\n    pagespeedMobile = {\n      performance: Math.round((cats.performance?.score || 0) * 100),\n      accessibility: Math.round((cats.accessibility?.score || 0) * 100),\n      bestPractices: Math.round((cats['best-practices']?.score || 0) * 100),\n      seo: Math.round((cats.seo?.score || 0) * 100)\n    };\n  }\n} catch (e) { console.log('PageSpeed Mobile error:', e.message); }\n\ntry {\n  const psDesktop = $('PageSpeed Desktop2').first()?.json;\n  if (psDesktop?.lighthouseResult) {\n    const cats = psDesktop.lighthouseResult.categories;\n    pagespeedDesktop = {\n      performance: Math.round((cats.performance?.score || 0) * 100),\n      accessibility: Math.round((cats.accessibility?.score || 0) * 100),\n      bestPractices: Math.round((cats['best-practices']?.score || 0) * 100),\n      seo: Math.round((cats.seo?.score || 0) * 100)\n    };\n  }\n} catch (e) { console.log('PageSpeed Desktop error:', e.message); }\n\nconst pageUrl = pageData['page_url'] || 'Unknown';\nconst pageName = pageData['page_name'] || 'Unknown Page';\nconst expectedMetaTitle = pageData['meta_title'] || '';\nconst expectedMetaDesc = pageData['meta_description'] || '';\nconst expectedSlug = pageData['slug'] || '';\n\n// Build comprehensive metadata summary for Claude\nconst metadataSummary = `\n═══════════════════════════════════════════════════════════\nVERIFIED METADATA FROM HTML PARSING (Source of Truth)\n═══════════════════════════════════════════════════════════\n\n📊 HTTP RESPONSE:\n• Status Code: ${metadata.statusCode || 'Unknown'}\n• Content-Type: ${metadata.contentType || 'Unknown'}\n• Server: ${metadata.serverHeader || 'Unknown'}\n• X-Powered-By: ${metadata.xPoweredBy || 'Not disclosed'}\n\n📝 PAGE TITLE & META:\n• Actual Title: \"${metadata.title || 'NOT FOUND'}\"\n• Expected Title: \"${expectedMetaTitle}\"\n• Title Match: ${metadata.title === expectedMetaTitle ? '✅ MATCH' : '❌ MISMATCH'}\n\n• Actual Meta Description: \"${metadata.metaDescription || 'NOT FOUND'}\"\n• Expected Meta Description: \"${expectedMetaDesc}\"\n• Description Match: ${metadata.metaDescription === expectedMetaDesc ? '✅ MATCH' : '❌ MISMATCH'}\n\n🔤 HEADING STRUCTURE:\n• H1 Count: ${metadata.h1Count} ${metadata.h1Count === 1 ? '✅' : '❌ CRITICAL'}\n• H1 Content: ${metadata.h1Content?.join(', ') || 'None found'}\n• Heading Hierarchy Valid: ${metadata.headingHierarchy?.valid ? '✅ YES' : '❌ NO'}\n• Hierarchy Issues: ${metadata.headingHierarchy?.issues?.join('; ') || 'None'}\n\n🔗 CANONICAL & ROBOTS:\n• Canonical URL: ${metadata.canonical?.exists ? metadata.canonical.url : 'NOT SET'}\n• Canonical Matches Page: ${metadata.canonical?.matchesPage ? '✅ YES' : '⚠️ NO'}\n• Robots Meta: ${metadata.robots?.content || 'Not set'}\n• Noindex: ${metadata.robots?.noindex ? '⚠️ YES - Page not indexable!' : '✅ No'}\n• Nofollow: ${metadata.robots?.nofollow ? '⚠️ YES' : '✅ No'}\n\n📱 MOBILE & VIEWPORT:\n• Viewport Meta: ${metadata.viewport?.exists ? '✅ Present' : '❌ Missing'}\n• Mobile Optimized: ${metadata.viewport?.mobileOptimized ? '✅ YES' : '❌ NO'}\n• Charset: ${metadata.charset || 'Not specified'}\n• Language: ${metadata.lang || 'Not specified'}\n\n🌐 OPEN GRAPH:\n• og:title: ${metadata.openGraph?.ogTitle || 'NOT SET'}\n• og:description: ${metadata.openGraph?.ogDescription || 'NOT SET'}\n• og:image: ${metadata.openGraph?.ogImage ? '✅ Present' : '❌ Missing'}\n• og:url: ${metadata.openGraph?.ogUrl || 'NOT SET'}\n\n🐦 TWITTER CARD:\n• twitter:card: ${metadata.twitterCard?.twitterCard || 'NOT SET'}\n• twitter:title: ${metadata.twitterCard?.twitterTitle || 'NOT SET'}\n• twitter:image: ${metadata.twitterCard?.twitterImage ? '✅ Present' : '❌ Missing'}\n\n📋 STRUCTURED DATA (Schema.org):\n• Schemas Found: ${metadata.schemas?.length || 0}\n• Types: ${metadata.schemas?.map(s => s.type).join(', ') || 'None'}\n\n📝 FORMS DETECTED: ${metadata.forms?.length || 0}\n${metadata.forms?.map((f, i) => `  Form ${i+1}: ${f.inputCount} inputs, Submit: ${f.hasSubmit ? '✅' : '❌'}, Spam Protection: ${f.spamProtection ? '✅ ' + (f.hasRecaptcha ? 'reCAPTCHA' : f.hasHoneypot ? 'Honeypot' : 'Nonce') : '❌ NONE'}`).join('\\n') || '  No forms found'}\n\n🖼️ IMAGES ANALYSIS:\n• Total Images: ${metadata.images?.length || 0}\n• Without Alt Text: ${metadata.images?.filter(i => !i.hasAlt).length || 0}\n• Placeholder Images: ${metadata.images?.filter(i => i.isPlaceholder).length || 0}\n• Empty Src: ${metadata.images?.filter(i => i.isEmpty).length || 0}\n\n🔗 EXTERNAL LINKS:\n• Total External: ${metadata.externalLinks?.length || 0}\n• Opens in New Tab: ${metadata.externalLinks?.filter(l => l.opensInNewTab).length || 0}\n• Missing target=\"_blank\": ${metadata.externalLinks?.filter(l => !l.opensInNewTab).length || 0}\n• Without noopener: ${metadata.externalLinks?.filter(l => l.opensInNewTab && !l.hasNoopener).length || 0} ⚠️ Security risk\n\n⚠️ PLACEHOLDER/DRAFT CONTENT DETECTED:\n${metadata.placeholderContent?.length > 0 ? metadata.placeholderContent.join(', ') : '✅ None found'}\n\n🚨 ERROR INDICATORS IN HTML:\n${metadata.errorIndicators?.length > 0 ? metadata.errorIndicators.join('\\n') : '✅ No visible errors'}\n\n🔧 WORDPRESS/BRICKS DETECTION:\n• Is WordPress: ${metadata.wordpress?.isWordPress ? '✅ YES' : 'No'}\n• Bricks Builder: ${metadata.wordpress?.hasBricks ? '✅ YES' : 'No'}\n• Elementor: ${metadata.wordpress?.hasElementor ? 'YES' : 'No'}\n• WooCommerce: ${metadata.wordpress?.hasWooCommerce ? 'YES' : 'No'}\n• Yoast SEO: ${metadata.wordpress?.hasYoast ? 'YES' : 'No'}\n• Rank Math: ${metadata.wordpress?.hasRankMath ? 'YES' : 'No'}\n• Generator: ${metadata.wordpress?.generatorMeta || 'Not specified'}\n\n${pagespeedMobile ? `📈 PAGESPEED SCORES (Mobile):\n• Performance: ${pagespeedMobile.performance}/100\n• Accessibility: ${pagespeedMobile.accessibility}/100\n• Best Practices: ${pagespeedMobile.bestPractices}/100\n• SEO: ${pagespeedMobile.seo}/100` : '📈 PageSpeed Mobile: Not available'}\n\n${pagespeedDesktop ? `📈 PAGESPEED SCORES (Desktop):\n• Performance: ${pagespeedDesktop.performance}/100\n• Accessibility: ${pagespeedDesktop.accessibility}/100\n• Best Practices: ${pagespeedDesktop.bestPractices}/100\n• SEO: ${pagespeedDesktop.seo}/100` : '📈 PageSpeed Desktop: Not available'}\n`;\n\nconst qaPrompt = `You are a WordPress/Bricks QA specialist performing comprehensive pre-launch testing.\n\nPAGE INFORMATION:\n- URL: ${pageUrl}\n- Page Name: ${pageName}\n- Expected Meta Title: ${expectedMetaTitle}\n- Expected Meta Description: ${expectedMetaDesc}\n- Expected Slug: ${expectedSlug}\n\n${metadataSummary}\n\nSCREENSHOTS PROVIDED:\n- Desktop (1920x1080) - Full page\n- Tablet (768x1024) - Full page  \n- Mobile (375x667) - Full page\n\n═══════════════════════════════════════════════════════════\nQA ANALYSIS INSTRUCTIONS\n═══════════════════════════════════════════════════════════\n\nYou have TWO sources of information:\n1. VERIFIED METADATA above (parsed directly from HTML - this is the source of truth for technical checks)\n2. SCREENSHOTS (visual verification - source of truth for visual/layout issues)\n\nFor TECHNICAL checks, use the VERIFIED METADATA. For VISUAL checks, use the screenshots.\n\nEVALUATE THESE CATEGORIES:\n\n1. ENVIRONMENT & BUILD READINESS\n   - Check metadata for PHP errors, debug indicators\n   - Look in screenshots for visible error messages, admin bars\n   - Check for placeholder content (verified in metadata)\n\n2. SEO & METADATA\n   - Title tag match (from metadata)\n   - Meta description match (from metadata)\n   - H1 count (MUST be exactly 1 - from metadata)\n   - Heading hierarchy (from metadata)\n   - Canonical URL (from metadata)\n   - Robots directives (from metadata)\n   - Open Graph tags (from metadata)\n   - Twitter Cards (from metadata)\n   - Schema markup (from metadata)\n\n3. NAVIGATION & LAYOUT (from screenshots)\n   - Desktop nav visibility and structure\n   - Mobile hamburger menu visibility\n   - Footer completeness\n   - Overall layout integrity\n\n4. FORMS & SECURITY\n   - Form presence (from metadata)\n   - Spam protection status (from metadata - CRITICAL if missing)\n   - Form visual appearance (from screenshots)\n\n5. RESPONSIVE DESIGN (from screenshots)\n   - Desktop layout quality\n   - Tablet adaptation\n   - Mobile adaptation\n   - No horizontal scroll\n   - Touch-friendly elements\n\n6. IMAGES & MEDIA\n   - Alt text coverage (from metadata)\n   - No placeholder images (from metadata)\n   - Visual quality (from screenshots)\n\n7. EXTERNAL LINKS\n   - Opens in new tab (from metadata)\n   - Has noopener for security (from metadata)\n\n8. PERFORMANCE\n   - PageSpeed scores if available\n   - Overall page load indicators\n\n═══════════════════════════════════════════════════════════\nSCORING SYSTEM\n═══════════════════════════════════════════════════════════\n- PASS: Issue-free\n- FAIL: Has issues\n- CRITICAL: Blocking issues (errors, broken nav, multiple H1s, missing spam protection, noindex set)\n- UNCERTAIN: Cannot verify\n\nISSUE SEVERITY:\n- Critical (3 points): Breaks functionality, security risk, SEO blocking\n- Major (2 points): Noticeable problems affecting quality\n- Minor (1 point): Small cosmetic issues\n\n═══════════════════════════════════════════════════════════\nRETURN FORMAT (JSON ONLY - NO MARKDOWN)\n═══════════════════════════════════════════════════════════\n\n{\n  \"pageUrl\": \"${pageUrl}\",\n  \"pageName\": \"${pageName}\",\n  \"timestamp\": \"${new Date().toISOString()}\",\n  \n  \"seoChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"titleTag\": { \"status\": \"PASS/FAIL\", \"actual\": \"\", \"expected\": \"\", \"issue\": \"\" },\n    \"metaDescription\": { \"status\": \"PASS/FAIL\", \"actual\": \"\", \"expected\": \"\", \"issue\": \"\" },\n    \"h1Count\": { \"status\": \"PASS/FAIL\", \"count\": 0, \"content\": [], \"issue\": \"\" },\n    \"headingHierarchy\": { \"status\": \"PASS/FAIL\", \"issues\": [] },\n    \"canonicalUrl\": { \"status\": \"PASS/FAIL\", \"issue\": \"\" },\n    \"robotsMeta\": { \"status\": \"PASS/FAIL\", \"noindex\": false, \"issue\": \"\" },\n    \"openGraph\": { \"status\": \"PASS/FAIL\", \"missing\": [] },\n    \"twitterCard\": { \"status\": \"PASS/FAIL\", \"missing\": [] },\n    \"schemaMarkup\": { \"status\": \"PASS/FAIL\", \"types\": [], \"issue\": \"\" }\n  },\n  \n  \"technicalChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"httpStatus\": { \"status\": \"PASS/FAIL\", \"code\": 0 },\n    \"viewport\": { \"status\": \"PASS/FAIL\", \"mobileOptimized\": false },\n    \"charset\": { \"status\": \"PASS/FAIL\", \"value\": \"\" },\n    \"errorIndicators\": { \"status\": \"PASS/FAIL\", \"errors\": [] },\n    \"placeholderContent\": { \"status\": \"PASS/FAIL\", \"found\": [] }\n  },\n  \n  \"formChecks\": {\n    \"overall\": \"PASS/FAIL/NA\",\n    \"formsFound\": 0,\n    \"formsWithSpamProtection\": 0,\n    \"formsWithoutSpamProtection\": 0,\n    \"spamProtectionTypes\": [],\n    \"criticalIssue\": false,\n    \"issue\": \"\"\n  },\n  \n  \"imageChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"totalImages\": 0,\n    \"missingAltText\": 0,\n    \"placeholderImages\": 0,\n    \"issue\": \"\"\n  },\n  \n  \"linkChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"externalLinks\": 0,\n    \"missingNewTab\": 0,\n    \"missingNoopener\": 0,\n    \"securityIssue\": false,\n    \"issue\": \"\"\n  },\n  \n  \"visualChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"desktopLayout\": \"PASS/FAIL\",\n    \"tabletLayout\": \"PASS/FAIL\",\n    \"mobileLayout\": \"PASS/FAIL\",\n    \"navigationDesktop\": \"PASS/FAIL\",\n    \"navigationMobile\": \"PASS/FAIL\",\n    \"footer\": \"PASS/FAIL\",\n    \"horizontalScroll\": false,\n    \"issues\": []\n  },\n  \n  \"performanceChecks\": {\n    \"overall\": \"PASS/FAIL/UNCERTAIN\",\n    \"mobilePerformance\": ${pagespeedMobile?.performance || 'null'},\n    \"mobileAccessibility\": ${pagespeedMobile?.accessibility || 'null'},\n    \"mobileSeo\": ${pagespeedMobile?.seo || 'null'},\n    \"desktopPerformance\": ${pagespeedDesktop?.performance || 'null'},\n    \"desktopAccessibility\": ${pagespeedDesktop?.accessibility || 'null'},\n    \"desktopSeo\": ${pagespeedDesktop?.seo || 'null'},\n    \"issue\": \"\"\n  },\n  \n  \"wordpressChecks\": {\n    \"overall\": \"PASS/FAIL\",\n    \"isWordPress\": ${metadata.wordpress?.isWordPress || false},\n    \"hasBricks\": ${metadata.wordpress?.hasBricks || false},\n    \"seoPlugin\": \"${metadata.wordpress?.hasYoast ? 'Yoast' : metadata.wordpress?.hasRankMath ? 'Rank Math' : 'None detected'}\",\n    \"issue\": \"\"\n  },\n  \n  \"overallStatus\": \"PASS/FAIL\",\n  \"totalIssues\": 0,\n  \"criticalIssues\": 0,\n  \"majorIssues\": 0,\n  \"minorIssues\": 0,\n  \n  \"criticalIssuesList\": [],\n  \"majorIssuesList\": [],\n  \"minorIssuesList\": [],\n  \n  \"issuesSummary\": \"Detailed summary using 3-piece rule: What, Why, Fix\",\n  \"testerNotes\": \"Professional assessment\",\n  \"clientReady\": true\n}`;\n\nconst content = [];\n\nif (mobileBase64) {\n  content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: mobileBase64 } });\n}\nif (tabletBase64) {\n  content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: tabletBase64 } });\n}\nif (desktopBase64) {\n  content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: desktopBase64 } });\n}\n\ncontent.push({ type: 'text', text: qaPrompt });\n\nreturn {\n  json: {\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 8192,\n    messages: [{ role: 'user', content: content }]\n  },\n  passthroughData: {\n    originalPageData: pageData,\n    pageUrl: pageUrl,\n    pageName: pageName,\n    rowNumber: pageData['row_number'] || null,\n    metadata: metadata,\n    pagespeedMobile: pagespeedMobile,\n    pagespeedDesktop: pagespeedDesktop\n  }\n};"
+      },
+      "id": "c3a91e8a-c64e-49dd-a313-c46ac39faa13",
+      "name": "Prepare Comprehensive QA1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        15296
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "f4e620a4-c2ed-44e9-bbb7-79cb6ef71736",
+      "name": "Claude QA Analysis1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4000,
+        15296
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "oslu8bUmmj4Y8aQm",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst content = response.content?.[0]?.text || '';\nconst passthroughData = $input.first().passthroughData || {};\n\nlet qaResults;\ntry {\n  const cleanJson = content.replace(/```json\\n?/g, '').replace(/\\n?```/g, '').trim();\n  qaResults = JSON.parse(cleanJson);\n  qaResults.timestamp = new Date().toISOString();\n  qaResults.rowNumber = passthroughData.rowNumber;\n  qaResults.pageUrl = passthroughData.pageUrl || qaResults.pageUrl;\n  qaResults.pageName = passthroughData.pageName || qaResults.pageName;\n  \n  // Add raw metadata for reference\n  qaResults.rawMetadata = passthroughData.metadata;\n  qaResults.pagespeedMobile = passthroughData.pagespeedMobile;\n  qaResults.pagespeedDesktop = passthroughData.pagespeedDesktop;\n  \n} catch (e) {\n  qaResults = {\n    error: true,\n    errorMessage: 'Failed to parse AI response: ' + e.message,\n    rawResponse: content.substring(0, 500),\n    pageUrl: passthroughData.pageUrl || 'Unknown',\n    pageName: passthroughData.pageName || 'Unknown',\n    rowNumber: passthroughData.rowNumber,\n    overallStatus: 'ERROR',\n    totalIssues: 1,\n    criticalIssues: 1,\n    majorIssues: 0,\n    minorIssues: 0,\n    criticalIssuesList: ['QA analysis failed to complete'],\n    majorIssuesList: [],\n    minorIssuesList: [],\n    issuesSummary: 'Analysis failed: ' + e.message,\n    testerNotes: 'Manual review required',\n    clientReady: false,\n    timestamp: new Date().toISOString()\n  };\n}\n\nreturn [{ json: qaResults }];"
+      },
+      "id": "f78cd6a6-7830-44cd-a49e-a5601820d4b5",
+      "name": "Parse QA Results1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        15296
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4",
+          "mode": "list",
+          "cachedResultName": "N8N- AUTOMATED WEB QA",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1385587821,
+          "mode": "list",
+          "cachedResultName": "Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit#gid=1385587821"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Page Url": "={{ $json.pageUrl }}",
+            "PageName": "={{ $json.pageName }}",
+            "Overall Status": "={{ $json.overallStatus }}",
+            "Critical Issues": "={{ $json.criticalIssues }}",
+            "Major Issues": "={{ $json.majorIssues }}",
+            "Minor Issues": "={{ $json.minorIssues }}",
+            "SEO Status": "={{ $json.seoChecks?.overall }}",
+            "H1 Count": "={{ $json.seoChecks?.h1Count?.count }}",
+            "Title Match": "={{ $json.seoChecks?.titleTag?.status }}",
+            "Meta Desc Match": "={{ $json.seoChecks?.metaDescription?.status }}",
+            "Canonical Status": "={{ $json.seoChecks?.canonicalUrl?.status }}",
+            "Robots Status": "={{ $json.seoChecks?.robotsMeta?.status }}",
+            "Noindex Warning": "={{ $json.seoChecks?.robotsMeta?.noindex }}",
+            "Forms Found": "={{ $json.formChecks?.formsFound }}",
+            "Spam Protection": "={{ $json.formChecks?.formsWithSpamProtection }}/{{ $json.formChecks?.formsFound }}",
+            "Images Total": "={{ $json.imageChecks?.totalImages }}",
+            "Images Missing Alt": "={{ $json.imageChecks?.missingAltText }}",
+            "External Links": "={{ $json.linkChecks?.externalLinks }}",
+            "Links Security Issue": "={{ $json.linkChecks?.securityIssue }}",
+            "Desktop Layout": "={{ $json.visualChecks?.desktopLayout }}",
+            "Tablet Layout": "={{ $json.visualChecks?.tabletLayout }}",
+            "Mobile Layout": "={{ $json.visualChecks?.mobileLayout }}",
+            "Mobile Performance": "={{ $json.performanceChecks?.mobilePerformance }}",
+            "Mobile Accessibility": "={{ $json.performanceChecks?.mobileAccessibility }}",
+            "Mobile SEO Score": "={{ $json.performanceChecks?.mobileSeo }}",
+            "Desktop Performance": "={{ $json.performanceChecks?.desktopPerformance }}",
+            "Critical Issues List": "={{ $json.criticalIssuesList?.join('; ') }}",
+            "Major Issues List": "={{ $json.majorIssuesList?.join('; ') }}",
+            "Issues Summary": "={{ $json.issuesSummary }}",
+            "Tester Notes": "={{ $json.testerNotes }}",
+            "Client Ready": "={{ $json.clientReady }}",
+            "Timestamp": "={{ $json.timestamp }}",
+            "Desktop Accessibility": "={{ $json.performanceChecks.desktopAccessibility }}",
+            "Desktop SEO Score": "={{ $json.performanceChecks.desktopSeo }}"
+          },
+          "matchingColumns": [
+            "Page Url"
+          ],
+          "schema": [
+            {
+              "id": "Page Url",
+              "displayName": "Page Url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PageName",
+              "displayName": "PageName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Overall Status",
+              "displayName": "Overall Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Critical Issues",
+              "displayName": "Critical Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Major Issues",
+              "displayName": "Major Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Minor Issues",
+              "displayName": "Minor Issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SEO Status",
+              "displayName": "SEO Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "H1 Count",
+              "displayName": "H1 Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title Match",
+              "displayName": "Title Match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Meta Desc Match",
+              "displayName": "Meta Desc Match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Canonical Status",
+              "displayName": "Canonical Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Robots Status",
+              "displayName": "Robots Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Noindex Warning",
+              "displayName": "Noindex Warning",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Forms Found",
+              "displayName": "Forms Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Spam Protection",
+              "displayName": "Spam Protection",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Images Total",
+              "displayName": "Images Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Images Missing Alt",
+              "displayName": "Images Missing Alt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "External Links",
+              "displayName": "External Links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Links Security Issue",
+              "displayName": "Links Security Issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Desktop Layout",
+              "displayName": "Desktop Layout",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tablet Layout",
+              "displayName": "Tablet Layout",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile Layout",
+              "displayName": "Mobile Layout",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile Performance",
+              "displayName": "Mobile Performance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile Accessibility",
+              "displayName": "Mobile Accessibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile SEO Score",
+              "displayName": "Mobile SEO Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Desktop Performance",
+              "displayName": "Desktop Performance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Desktop Accessibility",
+              "displayName": "Desktop Accessibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Desktop SEO Score",
+              "displayName": "Desktop SEO Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Critical Issues List",
+              "displayName": "Critical Issues List",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Major Issues List",
+              "displayName": "Major Issues List",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issues Summary",
+              "displayName": "Issues Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tester Notes",
+              "displayName": "Tester Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client Ready",
+              "displayName": "Client Ready",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4480,
+        15296
+      ],
+      "id": "080cbe91-3e57-41c8-8c8f-8cfc89fc7671",
+      "name": "Save QA Results1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jhAPSCmuBDbvraEG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "62d63ca4-1661-45cd-a757-0b732ad6d807",
+      "name": "Process Each Page",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2560,
+        15248
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.screenshotone.com/take",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "aJwzwVrTbFPMyQ"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json['page_url'] }}"
+            },
+            {
+              "name": "viewport_width",
+              "value": "1920"
+            },
+            {
+              "name": "viewport_height",
+              "value": "1080"
+            },
+            {
+              "name": "full_page",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "jpg"
+            },
+            {
+              "name": "image_quality",
+              "value": "75"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "6ec092f9-08dd-490d-b100-0c1e7d7643df",
+      "name": "Screenshot Desktop2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3136,
+        15088
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.screenshotone.com/take",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "aJwzwVrTbFPMyQ"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json['page_url'] }}"
+            },
+            {
+              "name": "viewport_width",
+              "value": "768"
+            },
+            {
+              "name": "viewport_height",
+              "value": "1024"
+            },
+            {
+              "name": "device_scale_factor",
+              "value": "1"
+            },
+            {
+              "name": "full_page",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "jpg"
+            },
+            {
+              "name": "image_quality",
+              "value": "75"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "123d91e2-8b52-4951-b6a1-6a8dfc21e0b8",
+      "name": "Screenshot Tablet2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3136,
+        15248
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.screenshotone.com/take",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "aJwzwVrTbFPMyQ"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json['page_url'] }}"
+            },
+            {
+              "name": "viewport_width",
+              "value": "375"
+            },
+            {
+              "name": "viewport_height",
+              "value": "667"
+            },
+            {
+              "name": "device_scale_factor",
+              "value": "1"
+            },
+            {
+              "name": "full_page",
+              "value": "true"
+            },
+            {
+              "name": "format",
+              "value": "jpg"
+            },
+            {
+              "name": "image_quality",
+              "value": "75"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "89db4880-7684-4549-bd86-0eb5693b5024",
+      "name": "Screenshot Mobile2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3136,
+        15440
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url={{ encodeURIComponent($json['page_url']) }}&category=performance&category=accessibility&category=best-practices&category=seo&strategy=mobile&key=AIzaSyA61lIT3TKO9I9hpmglihG6km1P60zZXxc",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "303523f5-6124-42f3-bbfc-f2d3bce0a605",
+      "name": "PageSpeed Mobile2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2960,
+        15600
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1hl6j8owyT6q5pmV",
+          "name": "google speed"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url={{ encodeURIComponent($json['page_url']) }}&category=performance&category=accessibility&category=best-practices&category=seo&strategy=desktop&key=AIzaSyA61lIT3TKO9I9hpmglihG6km1P60zZXxc",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "68e53d83-7174-456e-8837-eaae1033e164",
+      "name": "PageSpeed Desktop2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2960,
+        15808
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1hl6j8owyT6q5pmV",
+          "name": "google speed"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        15600
+      ],
+      "id": "e15e9041-7026-4213-a0d6-9376f71aa3fe",
+      "name": "Wait for PageSpeed(If Page loads slow)",
+      "webhookId": "ba9f8b35-6047-46a0-855b-41eaed9a5a36"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3136,
+        15808
+      ],
+      "id": "8f4c7a2c-f25e-4609-b295-65e3d59085aa",
+      "name": "Wait for PageSpeed(If Page loads slow)1",
+      "webhookId": "ba9f8b35-6047-46a0-855b-41eaed9a5a36"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4",
+          "mode": "list",
+          "cachedResultName": "N8N- AUTOMATED WEB QA",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Links",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "page_url": "={{ $json.result[\"Page Url\"] }}",
+            "status": "REVIEWED",
+            "READY TO PUBLISH?": "YES"
+          },
+          "matchingColumns": [
+            "page_url"
+          ],
+          "schema": [
+            {
+              "id": "page_url",
+              "displayName": "page_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "copy_doc_url",
+              "displayName": "copy_doc_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "READY TO PUBLISH?",
+              "displayName": "READY TO PUBLISH?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5216,
+        15648
+      ],
+      "id": "99388c3a-fc20-4e55-9a86-ed5a80237520",
+      "name": "Update To Reviewed And Ready to Publish",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jhAPSCmuBDbvraEG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4",
+          "mode": "list",
+          "cachedResultName": "N8N- AUTOMATED WEB QA",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Links",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "page_url": "={{ $json.result[\"Page Url\"] }}",
+            "status": "REVIEWED",
+            "READY TO PUBLISH?": "CRITICAL ISSUES"
+          },
+          "matchingColumns": [
+            "page_url"
+          ],
+          "schema": [
+            {
+              "id": "page_url",
+              "displayName": "page_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "copy_doc_url",
+              "displayName": "copy_doc_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "READY TO PUBLISH?",
+              "displayName": "READY TO PUBLISH?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5216,
+        14928
+      ],
+      "id": "fc6c88d6-e962-48c9-8e78-6a62878e5ee9",
+      "name": "Update To Reviewed and Put Critical Issues",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jhAPSCmuBDbvraEG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4",
+          "mode": "list",
+          "cachedResultName": "N8N- AUTOMATED WEB QA",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Links",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "page_url": "={{ $json.result[\"Page Url\"] }}",
+            "status": "REVIEWED",
+            "READY TO PUBLISH?": "HAS MAJOR AND CRITICAL ISSUES"
+          },
+          "matchingColumns": [
+            "page_url"
+          ],
+          "schema": [
+            {
+              "id": "page_url",
+              "displayName": "page_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "copy_doc_url",
+              "displayName": "copy_doc_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_name",
+              "displayName": "page_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "READY TO PUBLISH?",
+              "displayName": "READY TO PUBLISH?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5456,
+        15088
+      ],
+      "id": "ce4927ed-ff41-4d5d-a80f-aa2e8bfbd253",
+      "name": "Update To Reviewed and Mark Major and Critical Issues",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jhAPSCmuBDbvraEG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "b890d50f-f9cf-442c-a6a6-a6f955cf4e3f",
+      "name": "Weekly QA Schedule Every Week 8AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        15040
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 6
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3520,
+        15232
+      ],
+      "id": "f798bc3f-e3b4-4c97-9dbc-6734e580f6d5",
+      "name": "Merge All Data-For QA Preparation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nconst criticalList = result['Critical Issues List'] || 'See detailed analysis below';\nconst majorList = result['Major Issues List'] || '';\nconst timestamp = new Date(result.Timestamp).toLocaleString('en-US', { \n  weekday: 'long',\n  year: 'numeric', \n  month: 'long', \n  day: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  timeZoneName: 'short'\n});\n\n// Mobile metrics\nconst mobilePerf = result['Mobile Performance'] || 'N/A';\nconst mobileAccess = result['Mobile Accessibility'] || 'N/A';\nconst mobileSEO = result['Mobile SEO Score'] || 'N/A';\n\n// Desktop metrics - check multiple possible field names\nconst desktopPerf = result['Desktop Performance'] || 'N/A';\nconst desktopAccess = result['Desktop Accessibility'] || 'N/A';\nconst desktopSEO = result['Desktop SEO Score'] || result['Desktop SEO'] || 'N/A';\n\nconst googleSheetUrl = 'https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?gid=1385587821#gid=1385587821';\n\nconst getScoreColor = (score) => {\n  if (score === 'N/A') return '#6B7280';\n  const numScore = parseInt(score);\n  if (isNaN(numScore)) return '#6B7280';\n  if (numScore >= 90) return '#059669';\n  if (numScore >= 50) return '#D97706';\n  return '#DC2626';\n};\n\nconst message = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Critical QA Alert</title>\n</head>\n<body style=\"margin: 0; padding: 0; background-color: #F3F4F6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #F3F4F6;\">\n    <tr>\n      <td align=\"center\" style=\"padding: 40px 20px;\">\n        <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #FFFFFF; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden;\">\n          \n          <!-- Critical Header Banner -->\n          <tr>\n            <td style=\"background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%); padding: 32px 40px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0 0 8px 0; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.8);\">Quality Assurance Report</p>\n                    <h1 style=\"margin: 0; font-size: 24px; font-weight: 700; color: #FFFFFF;\">Critical Issues Detected</h1>\n                  </td>\n                  <td align=\"right\" valign=\"top\">\n                    <div style=\"background-color: rgba(255,255,255,0.2); border-radius: 6px; padding: 8px 16px;\">\n                      <span style=\"font-size: 14px; font-weight: 600; color: #FFFFFF;\">ACTION REQUIRED</span>\n                    </div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Page Info Section -->\n          <tr>\n            <td style=\"padding: 32px 40px 24px 40px; border-bottom: 1px solid #E5E7EB;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0 0 4px 0; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Page Under Review</p>\n                    <h2 style=\"margin: 0 0 12px 0; font-size: 20px; font-weight: 600; color: #111827;\">${result.PageName}</h2>\n                    <a href=\"${result['Page Url']}\" style=\"font-size: 14px; color: #2563EB; text-decoration: none; word-break: break-all;\">${result['Page Url']}</a>\n                  </td>\n                </tr>\n                <tr>\n                  <td style=\"padding-top: 16px;\">\n                    <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td style=\"padding-right: 24px;\">\n                          <p style=\"margin: 0; font-size: 12px; color: #6B7280;\">Test Date</p>\n                          <p style=\"margin: 4px 0 0 0; font-size: 14px; font-weight: 500; color: #374151;\">${timestamp}</p>\n                        </td>\n                        <td>\n                          <p style=\"margin: 0; font-size: 12px; color: #6B7280;\">Client Ready</p>\n                          <p style=\"margin: 4px 0 0 0; font-size: 14px; font-weight: 600; color: #DC2626;\">No — Blocking Issues</p>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- View Full Report Button -->\n          <tr>\n            <td style=\"padding: 24px 40px 0 40px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td align=\"center\">\n                    <a href=\"${googleSheetUrl}\" target=\"_blank\" style=\"display: inline-block; background-color: #1a73e8; color: #FFFFFF; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;\">\n                      📊 View Full Report in Google Sheets\n                    </a>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Issue Summary Cards -->\n          <tr>\n            <td style=\"padding: 24px 40px;\">\n              <p style=\"margin: 0 0 16px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Issue Summary</p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td width=\"33%\" style=\"padding-right: 8px;\">\n                    <div style=\"background-color: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #DC2626;\">${result['Critical Issues']}</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #991B1B;\">Critical</p>\n                    </div>\n                  </td>\n                  <td width=\"33%\" style=\"padding: 0 8px;\">\n                    <div style=\"background-color: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #D97706;\">${result['Major Issues']}</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #92400E;\">Major</p>\n                    </div>\n                  </td>\n                  <td width=\"33%\" style=\"padding-left: 8px;\">\n                    <div style=\"background-color: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #6B7280;\">${result['Minor Issues']}</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #4B5563;\">Minor</p>\n                    </div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Critical Issues Detail -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #FEF2F2; border-left: 4px solid #DC2626; border-radius: 0 8px 8px 0; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #991B1B;\">Critical Issues — Must Fix Before Launch</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #7F1D1D; white-space: pre-line;\">${criticalList}</div>\n              </div>\n            </td>\n          </tr>\n\n          ${result['Major Issues'] > 0 ? `\n          <!-- Major Issues Detail -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #FFFBEB; border-left: 4px solid #D97706; border-radius: 0 8px 8px 0; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #92400E;\">Major Issues — Should Fix Before Launch</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #78350F; white-space: pre-line;\">${majorList}</div>\n              </div>\n            </td>\n          </tr>` : ''}\n\n          <!-- Detailed Analysis -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #F9FAFB; border-radius: 8px; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #374151;\">Detailed Analysis</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #4B5563; white-space: pre-line;\">${result['Issues Summary']}</div>\n              </div>\n            </td>\n          </tr>\n\n          <!-- Tester Notes -->\n          ${result['Tester Notes'] ? `\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #EFF6FF; border-radius: 8px; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #1E40AF;\">Tester Notes</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #1E3A8A; white-space: pre-line;\">${result['Tester Notes']}</div>\n              </div>\n            </td>\n          </tr>` : ''}\n\n          <!-- Performance Metrics -->\n          <tr>\n            <td style=\"padding: 0 40px 32px 40px;\">\n              <p style=\"margin: 0 0 16px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Performance Metrics</p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <!-- Mobile Section -->\n                <tr>\n                  <td style=\"padding-bottom: 8px;\">\n                    <p style=\"margin: 0 0 8px 0; font-size: 13px; font-weight: 500; color: #6B7280;\">Mobile</p>\n                  </td>\n                </tr>\n                <tr>\n                  <td>\n                    <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td width=\"33%\" style=\"padding-right: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobilePerf)};\">${mobilePerf}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Performance</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding: 0 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobileAccess)};\">${mobileAccess}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Accessibility</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding-left: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobileSEO)};\">${mobileSEO}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">SEO</p>\n                          </div>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n                <!-- Desktop Section -->\n                <tr>\n                  <td style=\"padding-top: 16px; padding-bottom: 8px;\">\n                    <p style=\"margin: 0 0 8px 0; font-size: 13px; font-weight: 500; color: #6B7280;\">Desktop</p>\n                  </td>\n                </tr>\n                <tr>\n                  <td>\n                    <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td width=\"33%\" style=\"padding-right: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopPerf)};\">${desktopPerf}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Performance</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding: 0 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopAccess)};\">${desktopAccess}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Accessibility</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding-left: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopSEO)};\">${desktopSEO}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">SEO</p>\n                          </div>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer CTA -->\n          <tr>\n            <td style=\"background-color: #FEF2F2; padding: 24px 40px; border-top: 1px solid #FECACA;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0; font-size: 14px; font-weight: 600; color: #991B1B;\">This page has blocking issues and is not ready for client delivery.</p>\n                    <p style=\"margin: 8px 0 0 0; font-size: 13px; color: #7F1D1D;\">Please address critical issues immediately before proceeding.</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"padding: 24px 40px; border-top: 1px solid #E5E7EB;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0; font-size: 12px; color: #9CA3AF;\">This is an automated QA report generated by the Quality Assurance System.</p>\n                    <p style=\"margin: 8px 0 0 0; font-size: 12px; color: #9CA3AF;\">Report ID: QA-${Date.now()} • Generated: ${new Date().toISOString()}</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n`;\n\nreturn [{ \n  json: { \n    message, \n    result, \n    subject: `[CRITICAL] QA Alert: ${result.PageName} — ${result['Critical Issues']} Critical Issue${result['Critical Issues'] > 1 ? 's' : ''} Require Immediate Action`,\n    priority: 'high'\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4992,
+        15104
+      ],
+      "id": "38c13462-eb9b-4ba4-9b04-0348e91b6c1e",
+      "name": "Format Critical Alert1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nconst majorList = result['Major Issues List'] || 'See detailed analysis below';\nconst minorList = result['Minor Issues List'] || '';\nconst timestamp = new Date(result.Timestamp).toLocaleString('en-US', { \n  weekday: 'long',\n  year: 'numeric', \n  month: 'long', \n  day: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  timeZoneName: 'short'\n});\n\n// Mobile metrics\nconst mobilePerf = result['Mobile Performance'] || 'N/A';\nconst mobileAccess = result['Mobile Accessibility'] || 'N/A';\nconst mobileSEO = result['Mobile SEO Score'] || 'N/A';\n\n// Desktop metrics - check multiple possible field names\nconst desktopPerf = result['Desktop Performance'] || 'N/A';\nconst desktopAccess = result['Desktop Accessibility'] || 'N/A';\nconst desktopSEO = result['Desktop SEO Score'] || result['Desktop SEO'] || 'N/A';\n\nconst googleSheetUrl = 'https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?gid=1385587821#gid=1385587821';\n\nconst getScoreColor = (score) => {\n  if (score === 'N/A') return '#6B7280';\n  const numScore = parseInt(score);\n  if (isNaN(numScore)) return '#6B7280';\n  if (numScore >= 90) return '#059669';\n  if (numScore >= 50) return '#D97706';\n  return '#DC2626';\n};\n\nconst message = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>QA Review Report</title>\n</head>\n<body style=\"margin: 0; padding: 0; background-color: #F3F4F6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #F3F4F6;\">\n    <tr>\n      <td align=\"center\" style=\"padding: 40px 20px;\">\n        <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #FFFFFF; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden;\">\n          \n          <!-- Warning Header Banner -->\n          <tr>\n            <td style=\"background: linear-gradient(135deg, #92400E 0%, #D97706 100%); padding: 32px 40px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0 0 8px 0; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.8);\">Quality Assurance Report</p>\n                    <h1 style=\"margin: 0; font-size: 24px; font-weight: 700; color: #FFFFFF;\">Issues Require Attention</h1>\n                  </td>\n                  <td align=\"right\" valign=\"top\">\n                    <div style=\"background-color: rgba(255,255,255,0.2); border-radius: 6px; padding: 8px 16px;\">\n                      <span style=\"font-size: 14px; font-weight: 600; color: #FFFFFF;\">REVIEW NEEDED</span>\n                    </div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Page Info Section -->\n          <tr>\n            <td style=\"padding: 32px 40px 24px 40px; border-bottom: 1px solid #E5E7EB;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0 0 4px 0; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Page Under Review</p>\n                    <h2 style=\"margin: 0 0 12px 0; font-size: 20px; font-weight: 600; color: #111827;\">${result.PageName}</h2>\n                    <a href=\"${result['Page Url']}\" style=\"font-size: 14px; color: #2563EB; text-decoration: none; word-break: break-all;\">${result['Page Url']}</a>\n                  </td>\n                </tr>\n                <tr>\n                  <td style=\"padding-top: 16px;\">\n                    <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td style=\"padding-right: 24px;\">\n                          <p style=\"margin: 0; font-size: 12px; color: #6B7280;\">Test Date</p>\n                          <p style=\"margin: 4px 0 0 0; font-size: 14px; font-weight: 500; color: #374151;\">${timestamp}</p>\n                        </td>\n                        <td>\n                          <p style=\"margin: 0; font-size: 12px; color: #6B7280;\">Client Ready</p>\n                          <p style=\"margin: 4px 0 0 0; font-size: 14px; font-weight: 600; color: #D97706;\">${result['Client Ready'] ? 'Yes — With Recommended Fixes' : 'Pending Review'}</p>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- View Full Report Button -->\n          <tr>\n            <td style=\"padding: 24px 40px 0 40px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td align=\"center\">\n                    <a href=\"${googleSheetUrl}\" target=\"_blank\" style=\"display: inline-block; background-color: #1a73e8; color: #FFFFFF; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;\">\n                      📊 View Full Report in Google Sheets\n                    </a>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Issue Summary Cards -->\n          <tr>\n            <td style=\"padding: 24px 40px;\">\n              <p style=\"margin: 0 0 16px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Issue Summary</p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td width=\"33%\" style=\"padding-right: 8px;\">\n                    <div style=\"background-color: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #059669;\">0</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #166534;\">Critical</p>\n                    </div>\n                  </td>\n                  <td width=\"33%\" style=\"padding: 0 8px;\">\n                    <div style=\"background-color: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #D97706;\">${result['Major Issues']}</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #92400E;\">Major</p>\n                    </div>\n                  </td>\n                  <td width=\"33%\" style=\"padding-left: 8px;\">\n                    <div style=\"background-color: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #6B7280;\">${result['Minor Issues']}</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #4B5563;\">Minor</p>\n                    </div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Major Issues Detail -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #FFFBEB; border-left: 4px solid #D97706; border-radius: 0 8px 8px 0; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #92400E;\">Major Issues — Recommended Fixes</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #78350F; white-space: pre-line;\">${majorList}</div>\n              </div>\n            </td>\n          </tr>\n\n          ${result['Minor Issues'] > 0 ? `\n          <!-- Minor Issues Detail -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #F9FAFB; border-left: 4px solid #9CA3AF; border-radius: 0 8px 8px 0; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #4B5563;\">Minor Issues — Optional Improvements</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #6B7280; white-space: pre-line;\">${minorList}</div>\n              </div>\n            </td>\n          </tr>` : ''}\n\n          <!-- Detailed Analysis -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #F9FAFB; border-radius: 8px; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #374151;\">Detailed Analysis</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #4B5563; white-space: pre-line;\">${result['Issues Summary']}</div>\n              </div>\n            </td>\n          </tr>\n\n          <!-- Performance Metrics -->\n          <tr>\n            <td style=\"padding: 0 40px 32px 40px;\">\n              <p style=\"margin: 0 0 16px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Performance Metrics</p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <!-- Mobile Section -->\n                <tr>\n                  <td style=\"padding-bottom: 8px;\">\n                    <p style=\"margin: 0 0 8px 0; font-size: 13px; font-weight: 500; color: #6B7280;\">Mobile</p>\n                  </td>\n                </tr>\n                <tr>\n                  <td>\n                    <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td width=\"33%\" style=\"padding-right: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobilePerf)};\">${mobilePerf}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Performance</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding: 0 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobileAccess)};\">${mobileAccess}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Accessibility</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding-left: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobileSEO)};\">${mobileSEO}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">SEO</p>\n                          </div>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n                <!-- Desktop Section -->\n                <tr>\n                  <td style=\"padding-top: 16px; padding-bottom: 8px;\">\n                    <p style=\"margin: 0 0 8px 0; font-size: 13px; font-weight: 500; color: #6B7280;\">Desktop</p>\n                  </td>\n                </tr>\n                <tr>\n                  <td>\n                    <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td width=\"33%\" style=\"padding-right: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopPerf)};\">${desktopPerf}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Performance</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding: 0 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopAccess)};\">${desktopAccess}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Accessibility</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding-left: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopSEO)};\">${desktopSEO}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">SEO</p>\n                          </div>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer CTA -->\n          <tr>\n            <td style=\"background-color: #FFFBEB; padding: 24px 40px; border-top: 1px solid #FDE68A;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0; font-size: 14px; font-weight: 600; color: #92400E;\">This page has issues that should be addressed before client delivery.</p>\n                    <p style=\"margin: 8px 0 0 0; font-size: 13px; color: #78350F;\">Review the major issues above and apply recommended fixes for optimal quality.</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"padding: 24px 40px; border-top: 1px solid #E5E7EB;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0; font-size: 12px; color: #9CA3AF;\">This is an automated QA report generated by the Quality Assurance System.</p>\n                    <p style=\"margin: 8px 0 0 0; font-size: 12px; color: #9CA3AF;\">Report ID: QA-${Date.now()} • Generated: ${new Date().toISOString()}</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n`;\n\nreturn [{ \n  json: { \n    message, \n    result, \n    subject: `[QA Review] ${result.PageName} — ${result['Major Issues']} Major Issue${result['Major Issues'] > 1 ? 's' : ''} Found`,\n    priority: 'normal'\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4992,
+        15280
+      ],
+      "id": "b4c41f7a-efcb-40c6-ac33-e535a89876f6",
+      "name": "Format Major Alert1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nconst minorList = result['Minor Issues List'] || '';\nconst timestamp = new Date(result.Timestamp).toLocaleString('en-US', { \n  weekday: 'long',\n  year: 'numeric', \n  month: 'long', \n  day: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  timeZoneName: 'short'\n});\n\n// Mobile metrics\nconst mobilePerf = result['Mobile Performance'] || 'N/A';\nconst mobileAccess = result['Mobile Accessibility'] || 'N/A';\nconst mobileSEO = result['Mobile SEO Score'] || 'N/A';\n\n// Desktop metrics - check multiple possible field names\nconst desktopPerf = result['Desktop Performance'] || 'N/A';\nconst desktopAccess = result['Desktop Accessibility'] || 'N/A';\nconst desktopSEO = result['Desktop SEO Score'] || result['Desktop SEO'] || 'N/A';\n\nconst googleSheetUrl = 'https://docs.google.com/spreadsheets/d/1rmb7s-7N03hl_W4M2asryRbiQ8IUvGMKrF8gg4sldY4/edit?gid=1385587821#gid=1385587821';\n\nconst getScoreColor = (score) => {\n  if (score === 'N/A') return '#6B7280';\n  const numScore = parseInt(score);\n  if (isNaN(numScore)) return '#6B7280';\n  if (numScore >= 90) return '#059669';\n  if (numScore >= 50) return '#D97706';\n  return '#DC2626';\n};\n\nconst message = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>QA Passed Report</title>\n</head>\n<body style=\"margin: 0; padding: 0; background-color: #F3F4F6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #F3F4F6;\">\n    <tr>\n      <td align=\"center\" style=\"padding: 40px 20px;\">\n        <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color: #FFFFFF; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden;\">\n          \n          <!-- Success Header Banner -->\n          <tr>\n            <td style=\"background: linear-gradient(135deg, #065F46 0%, #059669 100%); padding: 32px 40px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0 0 8px 0; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.8);\">Quality Assurance Report</p>\n                    <h1 style=\"margin: 0; font-size: 24px; font-weight: 700; color: #FFFFFF;\">QA Passed Successfully</h1>\n                  </td>\n                  <td align=\"right\" valign=\"top\">\n                    <div style=\"background-color: rgba(255,255,255,0.2); border-radius: 6px; padding: 8px 16px;\">\n                      <span style=\"font-size: 14px; font-weight: 600; color: #FFFFFF;\">APPROVED</span>\n                    </div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Page Info Section -->\n          <tr>\n            <td style=\"padding: 32px 40px 24px 40px; border-bottom: 1px solid #E5E7EB;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0 0 4px 0; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Page Reviewed</p>\n                    <h2 style=\"margin: 0 0 12px 0; font-size: 20px; font-weight: 600; color: #111827;\">${result.PageName}</h2>\n                    <a href=\"${result['Page Url']}\" style=\"font-size: 14px; color: #2563EB; text-decoration: none; word-break: break-all;\">${result['Page Url']}</a>\n                  </td>\n                </tr>\n                <tr>\n                  <td style=\"padding-top: 16px;\">\n                    <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td style=\"padding-right: 24px;\">\n                          <p style=\"margin: 0; font-size: 12px; color: #6B7280;\">Test Date</p>\n                          <p style=\"margin: 4px 0 0 0; font-size: 14px; font-weight: 500; color: #374151;\">${timestamp}</p>\n                        </td>\n                        <td>\n                          <p style=\"margin: 0; font-size: 12px; color: #6B7280;\">Client Ready</p>\n                          <p style=\"margin: 4px 0 0 0; font-size: 14px; font-weight: 600; color: #059669;\">Yes — Ready for Delivery</p>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- View Full Report Button -->\n          <tr>\n            <td style=\"padding: 24px 40px 0 40px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td align=\"center\">\n                    <a href=\"${googleSheetUrl}\" target=\"_blank\" style=\"display: inline-block; background-color: #1a73e8; color: #FFFFFF; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;\">\n                      📊 View Full Report in Google Sheets\n                    </a>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Issue Summary Cards -->\n          <tr>\n            <td style=\"padding: 24px 40px;\">\n              <p style=\"margin: 0 0 16px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Results Summary</p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td width=\"33%\" style=\"padding-right: 8px;\">\n                    <div style=\"background-color: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #059669;\">0</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #166534;\">Critical</p>\n                    </div>\n                  </td>\n                  <td width=\"33%\" style=\"padding: 0 8px;\">\n                    <div style=\"background-color: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #059669;\">0</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #166534;\">Major</p>\n                    </div>\n                  </td>\n                  <td width=\"33%\" style=\"padding-left: 8px;\">\n                    <div style=\"background-color: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 8px; padding: 16px; text-align: center;\">\n                      <p style=\"margin: 0; font-size: 32px; font-weight: 700; color: #6B7280;\">${result['Minor Issues']}</p>\n                      <p style=\"margin: 4px 0 0 0; font-size: 12px; font-weight: 500; color: #4B5563;\">Minor</p>\n                    </div>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          ${result['Minor Issues'] > 0 ? `\n          <!-- Minor Issues Detail -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #F9FAFB; border-left: 4px solid #9CA3AF; border-radius: 0 8px 8px 0; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #4B5563;\">Minor Notes — Non-Blocking</h3>\n                <div style=\"font-size: 14px; line-height: 1.6; color: #6B7280; white-space: pre-line;\">${minorList}</div>\n              </div>\n            </td>\n          </tr>` : `\n          <!-- Perfect Score Message -->\n          <tr>\n            <td style=\"padding: 0 40px 24px 40px;\">\n              <div style=\"background-color: #F0FDF4; border-left: 4px solid #059669; border-radius: 0 8px 8px 0; padding: 20px 24px;\">\n                <h3 style=\"margin: 0 0 8px 0; font-size: 14px; font-weight: 600; color: #166534;\">Excellent Quality</h3>\n                <p style=\"margin: 0; font-size: 14px; line-height: 1.6; color: #15803D;\">No issues detected. This page meets all quality standards and is in excellent condition for client delivery.</p>\n              </div>\n            </td>\n          </tr>`}\n\n          <!-- Performance Metrics -->\n          <tr>\n            <td style=\"padding: 0 40px 32px 40px;\">\n              <p style=\"margin: 0 0 16px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6B7280;\">Performance Metrics</p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <!-- Mobile Section -->\n                <tr>\n                  <td style=\"padding-bottom: 8px;\">\n                    <p style=\"margin: 0 0 8px 0; font-size: 13px; font-weight: 500; color: #6B7280;\">Mobile</p>\n                  </td>\n                </tr>\n                <tr>\n                  <td>\n                    <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td width=\"33%\" style=\"padding-right: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobilePerf)};\">${mobilePerf}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Performance</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding: 0 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobileAccess)};\">${mobileAccess}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Accessibility</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding-left: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(mobileSEO)};\">${mobileSEO}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">SEO</p>\n                          </div>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n                <!-- Desktop Section -->\n                <tr>\n                  <td style=\"padding-top: 16px; padding-bottom: 8px;\">\n                    <p style=\"margin: 0 0 8px 0; font-size: 13px; font-weight: 500; color: #6B7280;\">Desktop</p>\n                  </td>\n                </tr>\n                <tr>\n                  <td>\n                    <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                      <tr>\n                        <td width=\"33%\" style=\"padding-right: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopPerf)};\">${desktopPerf}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Performance</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding: 0 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopAccess)};\">${desktopAccess}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">Accessibility</p>\n                          </div>\n                        </td>\n                        <td width=\"33%\" style=\"padding-left: 8px;\">\n                          <div style=\"background-color: #F9FAFB; border-radius: 6px; padding: 12px; text-align: center;\">\n                            <p style=\"margin: 0; font-size: 20px; font-weight: 600; color: ${getScoreColor(desktopSEO)};\">${desktopSEO}</p>\n                            <p style=\"margin: 4px 0 0 0; font-size: 11px; color: #6B7280;\">SEO</p>\n                          </div>\n                        </td>\n                      </tr>\n                    </table>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer CTA -->\n          <tr>\n            <td style=\"background-color: #F0FDF4; padding: 24px 40px; border-top: 1px solid #BBF7D0;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0; font-size: 14px; font-weight: 600; color: #166534;\">This page has passed QA and is ready for client delivery.</p>\n                    <p style=\"margin: 8px 0 0 0; font-size: 13px; color: #15803D;\">All quality checks have been completed successfully.</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"padding: 24px 40px; border-top: 1px solid #E5E7EB;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n                <tr>\n                  <td>\n                    <p style=\"margin: 0; font-size: 12px; color: #9CA3AF;\">This is an automated QA report generated by the Quality Assurance System.</p>\n                    <p style=\"margin: 8px 0 0 0; font-size: 12px; color: #9CA3AF;\">Report ID: QA-${Date.now()} • Generated: ${new Date().toISOString()}</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n`;\n\nreturn [{ \n  json: { \n    message, \n    result, \n    subject: `[QA Passed] ${result.PageName} — Ready for Client Delivery`,\n    priority: 'low'\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4992,
+        15472
+      ],
+      "id": "32a11185-ff63-48b9-8266-5993cdefda6f",
+      "name": "Format Pass Notification1"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        15088
+      ],
+      "id": "9546d081-0c49-403b-90f7-9ec04d593e1d",
+      "name": "Prevent rate limit",
+      "webhookId": "98497ecf-adf5-4e82-ab21-2ea641948949"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        15248
+      ],
+      "id": "49a890d1-3d99-4632-9c8a-5f2c047040ea",
+      "name": "Prevent rate limit1",
+      "webhookId": "98497ecf-adf5-4e82-ab21-2ea641948949"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        15440
+      ],
+      "id": "5d3b0def-80d7-4a68-a9ab-7b41b681a6ce",
+      "name": "Prevent rate limit2",
+      "webhookId": "98497ecf-adf5-4e82-ab21-2ea641948949"
+    },
+    {
+      "parameters": {
+        "path": "WEB-QA",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        2016,
+        15408
+      ],
+      "id": "76295318-787e-4e43-91a0-d7325df324e2",
+      "name": "Webhook",
+      "webhookId": "b4376934-c54d-4bb8-8ee6-d87cd2c9eeb9"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start QA Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Start Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rerun Failed Pages": {
+      "main": [
+        [
+          {
+            "node": "Normalize Rerun Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Project Status": {
+      "main": [
+        [
+          {
+            "node": "Fetch Project Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Start Input": {
+      "main": [
+        [
+          {
+            "node": "Insert Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Rerun Input": {
+      "main": [
+        [
+          {
+            "node": "Fetch Rerun Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Project": {
+      "main": [
+        [
+          {
+            "node": "Insert Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Pages": {
+      "main": [
+        [
+          {
+            "node": "Respond Start Success",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Pending Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Pending Pages": {
+      "main": [
+        [
+          {
+            "node": "Process Each Page1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Rerun Pages": {
+      "main": [
+        [
+          {
+            "node": "Respond Rerun Success",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Process Each Page1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Project Status": {
+      "main": [
+        [
+          {
+            "node": "Respond Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Page Processing": {
+      "main": [
+        [
+          {
+            "node": "Callback Page Started",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Page HTML1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait Before Screenshots",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PageSpeed Mobile",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PageSpeed Desktop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Screenshots": {
+      "main": [
+        [
+          {
+            "node": "Screenshot Desktop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screenshot Desktop": {
+      "main": [
+        [
+          {
+            "node": "Wait 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1": {
+      "main": [
+        [
+          {
+            "node": "Screenshot Tablet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screenshot Tablet": {
+      "main": [
+        [
+          {
+            "node": "Wait 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2": {
+      "main": [
+        [
+          {
+            "node": "Screenshot Mobile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screenshot Mobile": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PageSpeed Mobile": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "PageSpeed Desktop": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Merge All Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Claude Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Claude Request": {
+      "main": [
+        [
+          {
+            "node": "Claude QA Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude QA Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse Claude Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Claude Response": {
+      "main": [
+        [
+          {
+            "node": "Save QA Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save QA Results": {
+      "main": [
+        [
+          {
+            "node": "Update Page Completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Page Completed": {
+      "main": [
+        [
+          {
+            "node": "Update Project Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Project Progress": {
+      "main": [
+        [
+          {
+            "node": "Callback Page Completed",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route by Severity1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Critical Alert": {
+      "main": [
+        [
+          {
+            "node": "Merge After Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Major Alert": {
+      "main": [
+        [
+          {
+            "node": "Merge After Email",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Email Pass Notification": {
+      "main": [
+        [
+          {
+            "node": "Merge After Email",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge After Email": {
+      "main": [
+        [
+          {
+            "node": "Loop Back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Back": {
+      "main": [
+        [
+          {
+            "node": "Process Each Page1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Each Page1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Update Page Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Page HTML1": {
+      "main": [
+        [
+          {
+            "node": "Parse Page Metadata1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Page Metadata1": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Severity1": {
+      "main": [
+        [
+          {
+            "node": "Email Critical Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Major Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Pass Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge After Email",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Fetch Page HTML": {
+      "main": [
+        [
+          {
+            "node": "Parse Page Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Page Metadata": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data-For QA Preparation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Severity": {
+      "main": [
+        [
+          {
+            "node": "Format Critical Alert1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Major Alert1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Pass Notification1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Before Loop",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Send Critical Email": {
+      "main": [
+        [
+          {
+            "node": "Merge Before Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Major Email": {
+      "main": [
+        [
+          {
+            "node": "Merge Before Loop",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send Pass Email": {
+      "main": [
+        [
+          {
+            "node": "Merge Before Loop",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Before Loop": {
+      "main": [
+        [
+          {
+            "node": "Process Each Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read QA Pages1": {
+      "main": [
+        [
+          {
+            "node": "Process Each Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Comprehensive QA1": {
+      "main": [
+        [
+          {
+            "node": "Claude QA Analysis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude QA Analysis1": {
+      "main": [
+        [
+          {
+            "node": "Parse QA Results1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse QA Results1": {
+      "main": [
+        [
+          {
+            "node": "Save QA Results1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save QA Results1": {
+      "main": [
+        [
+          {
+            "node": "Route by Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Each Page": {
+      "main": [
+        [],
+        [
+          {
+            "node": "PageSpeed Mobile2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PageSpeed Desktop2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Page HTML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prevent rate limit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prevent rate limit1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prevent rate limit2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screenshot Desktop2": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data-For QA Preparation",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Screenshot Tablet2": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data-For QA Preparation",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Screenshot Mobile2": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data-For QA Preparation",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "PageSpeed Mobile2": {
+      "main": [
+        [
+          {
+            "node": "Wait for PageSpeed(If Page loads slow)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PageSpeed Desktop2": {
+      "main": [
+        [
+          {
+            "node": "Wait for PageSpeed(If Page loads slow)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for PageSpeed(If Page loads slow)": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data-For QA Preparation",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Wait for PageSpeed(If Page loads slow)1": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data-For QA Preparation",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Weekly QA Schedule Every Week 8AM": {
+      "main": [
+        [
+          {
+            "node": "Read QA Pages1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge All Data-For QA Preparation": {
+      "main": [
+        [
+          {
+            "node": "Prepare Comprehensive QA1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Critical Alert1": {
+      "main": [
+        [
+          {
+            "node": "Update To Reviewed and Put Critical Issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Critical Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Major Alert1": {
+      "main": [
+        [
+          {
+            "node": "Send Major Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update To Reviewed and Mark Major and Critical Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Pass Notification1": {
+      "main": [
+        [
+          {
+            "node": "Send Pass Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update To Reviewed And Ready to Publish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prevent rate limit": {
+      "main": [
+        [
+          {
+            "node": "Screenshot Desktop2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prevent rate limit1": {
+      "main": [
+        [
+          {
+            "node": "Screenshot Tablet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prevent rate limit2": {
+      "main": [
+        [
+          {
+            "node": "Screenshot Mobile2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read QA Pages1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "22e69103-5d36-4aed-9c15-a52a3ae217dd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dfa6402a2136a29bfe31bd0ae6fd9743859800b7dbfd16eda82e778a22cb7ad8"
+  },
+  "id": "FY07YeYEJ5m7KMjW",
+  "tags": []
+}

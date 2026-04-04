@@ -1,0 +1,1360 @@
+{
+  "name": "Impact Painting: Shwego ->WhatConverts",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "f5c3639e-92ab-424d-aeeb-0eaa2f1yutfjyj",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1168,
+        4384
+      ],
+      "id": "abaee2f9-1034-463b-88cf-8d229ee2c5f6",
+      "name": "Quote Sent Webhook",
+      "webhookId": "f5c3639e-92ab-424d-aeeb-0eaa2f153364"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "f5c3639e-92ab-424d-aeeb-0eaa2f153364",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1168,
+        4896
+      ],
+      "id": "8c73f1ee-c38b-45da-9ec9-cd69f52ca0fb",
+      "name": "Job Completed Webhook",
+      "webhookId": "f5c3639e-92ab-424d-aeeb-0eaa2f153364"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "427a985f-4238-4b0d-85d5-ad799604f0e3",
+              "leftValue": "={{ $json.body.eventType }}",
+              "rightValue": "quote.sent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -944,
+        4384
+      ],
+      "id": "0dc995d5-6806-4006-9e07-e006bc1b0323",
+      "name": "quote.sent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "427a985f-4238-4b0d-85d5-ad799604f0e3",
+              "leftValue": "={{ $json.body.eventType }}",
+              "rightValue": "job.completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -944,
+        4896
+      ],
+      "id": "107a96a2-a1d9-439c-91b8-db335857379d",
+      "name": "job.completed"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "subtotal_check",
+              "leftValue": "={{ $json.body.data.quote_total_usd }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        4368
+      ],
+      "id": "f2330bbd-2d4a-4661-80e1-b597b0e02a22",
+      "name": "Filter Zero Subtotal quote"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "subtotal_check",
+              "leftValue": "={{ $json.body.data.job_total_usd }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        4880
+      ],
+      "id": "2449e7d3-965c-41ae-8f5c-d1c4ebe26f99",
+      "name": "Filter Zero Subtotal Job"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "phone_number",
+              "name": "phoneNumber",
+              "value": "={{ $json.body.data.customer_phone.replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "subtotal",
+              "name": "subtotal",
+              "value": "={{ $json.body.data.quote_total_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "customer_name",
+              "name": "customerName",
+              "value": "={{ $json.body.data.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "22df21aa-f7c6-4447-b757-ec02e271e33b",
+              "name": "Email",
+              "value": "={{ $json.body.data.customer_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e35f2901-86ec-4f89-8e01-dcdb88399537",
+      "name": "Extract Shwego Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -432,
+        4352
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "phone_number",
+              "name": "phoneNumber",
+              "value": "={{ $json.body.data.customer_phone.replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "subtotal",
+              "name": "subtotal",
+              "value": "={{ $json.body.data.job_total_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "customer_name",
+              "name": "customerName",
+              "value": "={{ $json.body.data.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "22df21aa-f7c6-4447-b757-ec02e271e33b",
+              "name": "Email",
+              "value": "={{ $json.body.data.customer_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a4c793e1-92d3-4dc9-925e-20120415660a",
+      "name": "Extract Shwego Data.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -432,
+        4864
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "j-first-name",
+              "name": "firstName",
+              "value": "={{ $json.customerName.split(' ')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "j-last-name",
+              "name": "lastName",
+              "value": "={{ $json.customerName.split(' ').slice(1).join(' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "j-phone",
+              "name": "phone",
+              "value": "=+1{{ $json.phoneNumber }}",
+              "type": "string"
+            },
+            {
+              "id": "j-email",
+              "name": "email",
+              "value": "={{ $json.Email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2683ade6-8db1-4fd0-ba6a-8131d4f58a63",
+      "name": "Job - Set GHL Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -192,
+        5424
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://services.leadconnectorhq.com/contacts/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.phone }}"
+            },
+            {
+              "name": "limit",
+              "value": "10"
+            },
+            {
+              "name": "locationId",
+              "value": "ykyCHgscABtKtKJOQDPj"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cc3db351-2d74-42f0-a7e0-52a2e5110b26",
+      "name": "Job - GHL Search Via Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        32,
+        5424
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "pdRLXgkosSEOjVII",
+          "name": "HL-Impact Painting"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "j-ph-found",
+              "leftValue": "={{ $json.contacts.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d7589d23-3421-4dc2-b597-ed3674524cf0",
+      "name": "Job - Phone Contact Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        272,
+        5424
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://app.whatconverts.com/api/v1/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phone_number",
+              "value": "=+1{{ $('Extract Shwego Data').item.json.phoneNumber }}"
+            },
+            {
+              "name": "lead_status",
+              "value": "unique"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ new Date(Date.now() - 399 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "54df1845-927f-4dbc-8e93-cb8ad136cae6",
+      "name": "Search WhatConverts Lead Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -192,
+        4352
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://app.whatconverts.com/api/v1/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email_address",
+              "value": "={{ $('Extract Shwego Data').item.json.Email }}"
+            },
+            {
+              "name": "lead_status",
+              "value": "unique"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ new Date(Date.now() - 399 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6ab77ba-b201-4238-b195-da908b3954e0",
+      "name": "Search WhatConverts Lead Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -192,
+        4608
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "lead_found",
+              "leftValue": "={{ $json.leads.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "658de194-bf48-4079-9b39-ed0dee1cd226",
+      "name": "Check if Lead Found Via Phone",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        32,
+        4352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "lead_found",
+              "leftValue": "={{ $json.leads.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e96abeca-1fed-4dd7-b839-5a1b3795a502",
+      "name": "Check if Lead Found Via Email",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        32,
+        4608
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead_id",
+              "name": "leadId",
+              "value": "={{ $json.leads[0].lead_id }}",
+              "type": "string"
+            },
+            {
+              "id": "subtotal_value",
+              "name": "quoteValue",
+              "value": "={{ $('Extract Shwego Data').item.json.subtotal }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "106175cc-f15d-4251-8249-b7e3b0ed1b2d",
+      "name": "Prepare Lead Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        272,
+        4336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead_id",
+              "name": "leadId",
+              "value": "={{ $json.leads[0].lead_id }}",
+              "type": "string"
+            },
+            {
+              "id": "subtotal_value",
+              "name": "quoteValue",
+              "value": "={{ $('Extract Shwego Data').item.json.subtotal }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "646ec653-cace-4443-a5c6-d31441403b1c",
+      "name": "Prepare Lead Update Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        272,
+        4592
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.whatconverts.com/api/v1/leads/{{ $json.leadId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "quotable",
+              "value": "yes"
+            },
+            {
+              "name": "quote_value",
+              "value": "={{ $json.quoteValue }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "469a77c8-cb13-4f70-83ba-057bfa3c2b64",
+      "name": "Update WhatConverts Quote Value (Phone)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        544,
+        4336
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.whatconverts.com/api/v1/leads/{{ $json.leadId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "quotable",
+              "value": "yes"
+            },
+            {
+              "name": "quote_value",
+              "value": "={{ $json.quoteValue }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16eedb85-bc5e-43ab-8adc-fb2fb4d3bf5f",
+      "name": "Update WhatConverts Quote Value (Email)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        544,
+        4592
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://app.whatconverts.com/api/v1/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phone_number",
+              "value": "=+1{{ $('Extract Shwego Data.').item.json.phoneNumber }}"
+            },
+            {
+              "name": "lead_status",
+              "value": "unique"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ new Date(Date.now() - 399 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ee8e829c-fdb4-46be-8a9a-914fb3e216f5",
+      "name": "Search WhatConverts Lead. Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -192,
+        4864
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://app.whatconverts.com/api/v1/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email_address",
+              "value": "={{ $('Extract Shwego Data.').item.json.Email }}"
+            },
+            {
+              "name": "lead_status",
+              "value": "unique"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ new Date(Date.now() - 399 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0daeea37-f3a7-4c0c-8d79-8f9ef7a96707",
+      "name": "Search WhatConverts Lead. Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -192,
+        5104
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "lead_found",
+              "leftValue": "={{ $json.leads.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5a08cb07-5876-422d-aea7-6f275e168225",
+      "name": "Check if Lead Found Via Phone.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        32,
+        4864
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "lead_found",
+              "leftValue": "={{ $json.leads.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f4bcc156-1037-42dc-8144-1102ffbc8796",
+      "name": "Check if Lead Found Via Email.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        32,
+        5104
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead_id",
+              "name": "leadId",
+              "value": "={{ $json.leads[0].lead_id }}",
+              "type": "string"
+            },
+            {
+              "id": "subtotal_value",
+              "name": "salesValue",
+              "value": "={{ $('Extract Shwego Data.').item.json.subtotal }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43a55901-edde-41e9-b04b-bb84385a7350",
+      "name": "Prepare Lead Update.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        272,
+        4848
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead_id",
+              "name": "leadId",
+              "value": "={{ $json.leads[0].lead_id }}",
+              "type": "string"
+            },
+            {
+              "id": "subtotal_value",
+              "name": "salesValue",
+              "value": "={{ $('Extract Shwego Data.').item.json.subtotal }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3aa3fa10-6cad-4a2b-9707-637318ea5853",
+      "name": "Prepare Lead Update.2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        272,
+        5088
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.whatconverts.com/api/v1/leads/{{ $json.leadId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sales_value",
+              "value": "={{ $json.salesValue }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "94a2e545-acd2-4493-a23a-a30238def06b",
+      "name": "Update WhatConverts Sales Value (Phone)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        544,
+        4848
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.whatconverts.com/api/v1/leads/{{ $json.leadId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "sales_value",
+              "value": "={{ $json.salesValue }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a6e42d10-795b-4403-820a-91dda293bf48",
+      "name": "Update WhatConverts Sales Value (Email)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        544,
+        5088
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "xNRADpDEKGDP25OU",
+          "name": "WC-IMPACT PAINTING"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Job - GHL Search Via Phone').item.json.contacts[0].id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"firstName\": \"{{ $('Job - Set GHL Variables').item.json.firstName }}\",\n  \"lastName\": \"{{ $('Job - Set GHL Variables').item.json.lastName }}\",\n  \"phone\": \"{{ $('Job - Set GHL Variables').item.json.phone }}\",\n  \"email\": \"{{ $('Job - Set GHL Variables').item.json.email }}\",\n  \"tags\": \"rm_send_request\"\n}",
+        "options": {}
+      },
+      "id": "3608f6ae-fd38-45d3-b693-2a05ac23b791",
+      "name": "Job - GHL Update Contact (Phone Found) with Email if has",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        544,
+        5280
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "pdRLXgkosSEOjVII",
+          "name": "HL-Impact Painting"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"firstName\": \"{{ $('Job - Set GHL Variables').item.json.firstName }}\",\n  \"lastName\": \"{{ $('Job - Set GHL Variables').item.json.lastName }}\",\n  \"phone\": \"{{ $('Job - Set GHL Variables').item.json.phone }}\",\n  \"email\": \"{{ $('Job - Set GHL Variables').item.json.email }}\",\n  \"tags\": \"rm_send_request\",\n  \"locationId\": \"ykyCHgscABtKtKJOQDPj\",\n  \"dnd\": false\n}",
+        "options": {}
+      },
+      "id": "6bfdff60-6487-45be-977e-e6b4dc46aac0",
+      "name": "Job - GHL Create Contact with Email if has",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        544,
+        5488
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "pdRLXgkosSEOjVII",
+          "name": "HL-Impact Painting"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Quote Sent Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "automation.elevatedaudience.com",
+            "content-type": "application/json; charset=utf-8",
+            "x-forwarded-for": "3.144.143.189",
+            "x-forwarded-proto": "https",
+            "x-webhook-signature": "qrFTee1rWmq1EOsiKH3zAnJ6wn75025DIYvzZhIyFOc="
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "eventType": "quote.sent",
+            "occurredAt": "2026-02-11T20:21:14.7528972Z",
+            "data": {
+              "customer_phone": "(215) 817-4121",
+              "customer_name": "Anna Puleo",
+              "job_site_address": "604 Penllyn Pike",
+              "customer_email": "anna@shwego.com",
+              "billing_contact_email": "anna@shwego.com",
+              "quote_type": "Water Heater",
+              "quote_id": "f458baac-734f-4e0c-a89a-3bd7712a0473",
+              "quote_number": "Q-1000275",
+              "status": "quote.sent",
+              "created_on": "2026-02-11T20:21:14.750736Z",
+              "quote_total_usd": 1950.25
+            }
+          },
+          "webhookUrl": "https://automation.elevatedaudience.com/webhook-test/f5c3639e-92ab-424d-aeeb-0eaa2f153364",
+          "executionMode": "test"
+        }
+      }
+    ],
+    "Job Completed Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "automation.elevatedaudience.com",
+            "content-type": "application/json; charset=utf-8",
+            "x-forwarded-for": "3.144.143.189",
+            "x-forwarded-proto": "https",
+            "x-webhook-signature": "8fWGq9QjXCmYHi80UBv1rb2xRqdPZfPH7oN4Mcub4fc="
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "eventType": "job.completed",
+            "occurredAt": "2026-02-11T20:21:39.1508227Z",
+            "data": {
+              "customer_phone": "(215) 817-4121",
+              "customer_name": "Anna Puleo",
+              "job_site_address": "604 Penllyn Pike",
+              "customer_email": "anna@shwego.com",
+              "billing_contact_email": "anna@shwego.com",
+              "job_type": "Water Heater",
+              "job_id": "fc8e7c34-05d3-4c3d-959f-89787ffe6274",
+              "job_number": "J-1000551",
+              "status": "job.completed",
+              "completed_on": "2026-02-11T20:21:38.9931572Z",
+              "job_total_usd": 3803475.0625
+            }
+          },
+          "webhookUrl": "https://automation.elevatedaudience.com/webhook-test/f5c3639e-92ab-424d-aeeb-0eaa2f153364",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Quote Sent Webhook": {
+      "main": [
+        [
+          {
+            "node": "quote.sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Completed Webhook": {
+      "main": [
+        [
+          {
+            "node": "job.completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "quote.sent": {
+      "main": [
+        [
+          {
+            "node": "Filter Zero Subtotal quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "job.completed": {
+      "main": [
+        [
+          {
+            "node": "Filter Zero Subtotal Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Zero Subtotal quote": {
+      "main": [
+        [
+          {
+            "node": "Extract Shwego Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Zero Subtotal Job": {
+      "main": [
+        [
+          {
+            "node": "Extract Shwego Data.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Shwego Data": {
+      "main": [
+        [
+          {
+            "node": "Search WhatConverts Lead Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Shwego Data.": {
+      "main": [
+        [
+          {
+            "node": "Job - Set GHL Variables",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search WhatConverts Lead. Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job - Set GHL Variables": {
+      "main": [
+        [
+          {
+            "node": "Job - GHL Search Via Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job - GHL Search Via Phone": {
+      "main": [
+        [
+          {
+            "node": "Job - Phone Contact Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job - Phone Contact Found?": {
+      "main": [
+        [
+          {
+            "node": "Job - GHL Update Contact (Phone Found) with Email if has",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Job - GHL Create Contact with Email if has",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search WhatConverts Lead Phone": {
+      "main": [
+        [
+          {
+            "node": "Check if Lead Found Via Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Lead Found Via Phone": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search WhatConverts Lead Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search WhatConverts Lead Email": {
+      "main": [
+        [
+          {
+            "node": "Check if Lead Found Via Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Lead Found Via Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Update Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Update": {
+      "main": [
+        [
+          {
+            "node": "Update WhatConverts Quote Value (Phone)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Update Email": {
+      "main": [
+        [
+          {
+            "node": "Update WhatConverts Quote Value (Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search WhatConverts Lead. Phone": {
+      "main": [
+        [
+          {
+            "node": "Check if Lead Found Via Phone.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Lead Found Via Phone.": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Update.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search WhatConverts Lead. Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search WhatConverts Lead. Email": {
+      "main": [
+        [
+          {
+            "node": "Check if Lead Found Via Email.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Lead Found Via Email.": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead Update.2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Update.": {
+      "main": [
+        [
+          {
+            "node": "Update WhatConverts Sales Value (Phone)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead Update.2": {
+      "main": [
+        [
+          {
+            "node": "Update WhatConverts Sales Value (Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "q2aiIHH10PvwmYyO",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "a04a8ab6-1941-479a-8faf-5e13436a764f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dfa6402a2136a29bfe31bd0ae6fd9743859800b7dbfd16eda82e778a22cb7ad8"
+  },
+  "id": "XAP7Gwgavho1efnC",
+  "tags": []
+}

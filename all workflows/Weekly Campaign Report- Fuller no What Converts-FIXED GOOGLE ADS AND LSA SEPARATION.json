@@ -1,0 +1,1035 @@
+{
+  "name": "Weekly Campaign Report- Fuller no What Converts-FIXED GOOGLE ADS AND LSA SEPARATION",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "#### Weekly Campaign Report\n**DOCUMENTATION** . [Full Guide](https://docs.google.com/document/d/1qMU0QpVf70QR5rIzgoT9DCftWCpMIl1RKhD0IfT7vv0/edit?tab=t.0)",
+        "height": 1552,
+        "width": 5632,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        912,
+        2000
+      ],
+      "id": "7e57ccdc-5c68-4869-94e0-99628e79f4ea",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-20250514\",\n  \"max_tokens\": 4000,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"# Local Service Marketing Performance Report Generator\\n\\nYou are analyzing marketing performance for a local service business. Generate a comprehensive weekly report that distinguishes seasonal patterns from structural performance issues, tailored to the client's specific industry.\\n\\n## CONTEXT\\n- **Industry:** {{ $json.industry }}\\n- **Current Date:** {{ $now.format('YYYY-MM-DD') }}\\n- **Client:** {{ $json.clientName }}\\n- **Monthly Lead Goal:** {{ $json.monthlyLeadGoal }} leads\\n\\n## DATA INTEGRITY RULE (CRITICAL)\\n- ✅ **GA4 conversions are the single source of truth for total leads.**\\n- All lead tracking comes exclusively from GA4 conversion events.\\n\\n## INDUSTRY CONTEXT & INTERPRETATION\\n\\nAdapt insights, benchmarks, and seasonality based on the client's industry.\\n\\n### Industry Guidance\\n- HVAC: Strong weather-driven seasonality (summer & winter peaks)\\n- Plumbing: Emergency-driven, less seasonal\\n- Junk Removal: Event-based, moving & cleanout spikes\\n- Roofing: Storm & weather dependent\\n- Legal: Longer conversion cycles, quality > volume\\n- Default: General local service benchmarks\\n\\nOnly apply HVAC-specific seasonality if the industry is explicitly HVAC.\\n\\n## PERFORMANCE INTERPRETATION RULE\\nNever state performance conclusions without:\\n1. Comparing WoW and YoY context\\n2. Evaluating conversion efficiency\\n3. Explaining impact relevance\\n4. Commenting on lead quality or intent\\n\\n## DATA PROVIDED\\n\\n### 7-Day Metrics (GA4)\\n- Sessions: {{ $json.overall.sessions7 }}\\n- Previous Week Sessions: {{ $json.overall.sessionsPrev7 }}\\n- YoY Sessions: {{ $json.overall.sessionsYoY7 }}\\n- Conversions (All Leads): {{ $json.overall.conversions7 }}\\n- Previous Week Conversions: {{ $json.overall.conversionsPrev7 }}\\n- YoY Conversions: {{ $json.overall.conversionsYoY7 }}\\n\\n### 30-Day Metrics (GA4)\\n- Sessions: {{ $json.overall.sessions30 }}\\n- Previous Month Sessions: {{ $json.overall.sessionsPrev30 }}\\n- YoY Sessions: {{ $json.overall.sessionsYoY30 }}\\n- Conversions (All Leads): {{ $json.overall.conversions30 }}\\n- Previous Month Conversions: {{ $json.overall.conversionsPrev30 }}\\n- YoY Conversions: {{ $json.overall.conversionsYoY30 }}\\n\\n### Google Ads Performance (30-Day)\\n- Ad Spend: ${{ $json.googleAds.spend30 }}\\n- Previous Month Spend: ${{ $json.googleAds.spendPrev30 }}\\n- Ad Conversions: {{ $json.googleAds.conversions30 }}\\n- Previous Month Conversions: {{ $json.googleAds.conversionsPrev30 }}\\n- Ad Clicks: {{ $json.googleAds.clicks30 }}\\n- CTR: {{ $json.googleAds.ctr30 }}%\\n- Cost per Lead: ${{ $json.googleAds.cpl30 }}\\n\\n### Google Ads Performance (7-Day)\\n- Ad Spend: ${{ $json.googleAds.spend7 }}\\n- Previous Week Spend: ${{ $json.googleAds.spendPrev7 }}\\n- Ad Conversions: {{ $json.googleAds.conversions7 }}\\n- Previous Week Conversions: {{ $json.googleAds.conversionsPrev7 }}\\n- Ad Clicks: {{ $json.googleAds.clicks7 }}\\n- CTR: {{ $json.googleAds.ctr7 }}%\\n- Cost per Lead: ${{ $json.googleAds.cpl7 }}\\n\\n### Local Services Ads (LSA) Performance (30-Day)\\n- LSA Spend: ${{ $json.lsa.spend30 }}\\n- Previous Month Spend: ${{ $json.lsa.spendPrev30 }}\\n- LSA Conversions: {{ $json.lsa.conversions30 }}\\n- Previous Month Conversions: {{ $json.lsa.conversionsPrev30 }}\\n- LSA Clicks: {{ $json.lsa.clicks30 }}\\n- CTR: {{ $json.lsa.ctr30 }}%\\n- Cost per Lead: ${{ $json.lsa.cpl30 }}\\n\\n### Local Services Ads (LSA) Performance (7-Day)\\n- LSA Spend: ${{ $json.lsa.spend7 }}\\n- Previous Week Spend: ${{ $json.lsa.spendPrev7 }}\\n- LSA Conversions: {{ $json.lsa.conversions7 }}\\n- Previous Week Conversions: {{ $json.lsa.conversionsPrev7 }}\\n- LSA Clicks: {{ $json.lsa.clicks7 }}\\n- CTR: {{ $json.lsa.ctr7 }}%\\n- Cost per Lead: ${{ $json.lsa.cpl7 }}\\n\\n### Channel Breakdown – Sessions Only\\n\\n#### 7-Day Sessions\\n- Organic: {{ $json.organic.sessions7 }}\\n- Paid Search: {{ $json.paidSearch.sessions7 }}\\n- Paid Social: {{ $json.paidSocial.sessions7 }}\\n- Direct: {{ $json.other.directSessions7 }}\\n- Referral: {{ $json.other.referralSessions7 }}\\n\\n#### 30-Day Sessions\\n- Organic: {{ $json.organic.sessions30 }}\\n- Paid Search: {{ $json.paidSearch.sessions30 }}\\n- Paid Social: {{ $json.paidSocial.sessions30 }}\\n- Direct: {{ $json.other.directSessions30 }}\\n- Referral: {{ $json.other.referralSessions30 }}\\n\\n## OUTPUT REQUIREMENTS\\n\\nGenerate a JSON object with the following structure:\\n\\n{\\n  \\\"executiveSummary\\\": \\\"string\\\",\\n  \\\"performanceNarrative\\\": {\\n    \\\"weekPulse\\\": \\\"string\\\",\\n    \\\"monthlyTrend\\\": \\\"string\\\",\\n    \\\"yoyStory\\\": \\\"string\\\",\\n    \\\"channelDrivers\\\": \\\"string\\\",\\n    \\\"googleAdsEfficiency\\\": \\\"string\\\",\\n    \\\"lsaEfficiency\\\": \\\"string\\\",\\n    \\\"goalProgress\\\": \\\"string\\\"\\n  },\\n  \\\"actionItems\\\": [\\n    {\\n      \\\"priority\\\": \\\"High|Medium|Low\\\",\\n      \\\"action\\\": \\\"string\\\",\\n      \\\"context\\\": \\\"string\\\",\\n      \\\"owner\\\": \\\"string\\\",\\n      \\\"timeline\\\": \\\"string\\\",\\n      \\\"expectedImpact\\\": \\\"string\\\"\\n    }\\n  ],\\n  \\\"talkingPoints\\\": [\\\"string\\\"],\\n  \\\"overallHealth\\\": \\\"Excellent|Good|Fair|Concerning\\\"\\n}\\n\\n## FINAL INSTRUCTIONS\\n- Respond ONLY with valid JSON\\n- No markdown, no explanations\\n- Do NOT mention missing data\\n- GA4 conversions = total leads (single source of truth)\\n- Use industry-appropriate benchmarks and language\\n- Analyze Google Ads and LSA separately in your narrative\\n- Compare efficiency between Google Ads and LSA when both are active\\n\\nGenerate the complete JSON report now.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "name": "Analyze with Claude - HVAC Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5536,
+        2560
+      ],
+      "id": "267be3e1-30fd-4811-af2c-c8a83532ad07",
+      "retryOnFail": true,
+      "credentials": {
+        "anthropicApi": {
+          "id": "oslu8bUmmj4Y8aQm",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allData = $('Evaluate 30-Day Alerts (Important)').first().json;\nconst claudeResponse = $input.first().json;\nlet analysis;\nif (claudeResponse.content && Array.isArray(claudeResponse.content)) {\n  const textContent = claudeResponse.content.find(item => item.type === 'text');\n  if (textContent && textContent.text) {\n    const jsonMatch = textContent.text.match(/```json\\n([\\s\\S]*?)\\n```/);\n    if (jsonMatch) {\n      analysis = JSON.parse(jsonMatch[1]);\n    } else {\n      analysis = JSON.parse(textContent.text);\n    }\n  }\n}\nif (!analysis) throw new Error('Could not parse Claude API response');\nreturn [{json: {...allData,analysis}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5744,
+        2560
+      ],
+      "id": "2a4ebef3-cd2f-4c33-83c2-4cbdbf7f5c8b",
+      "name": "Merge Claude Analysis with Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "799dce8e-c4ac-4fae-a3bd-b6b92a304fa1",
+              "leftValue": "={{ $json.hasUrgentAlerts }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "cb34016c-e156-4414-adb1-b8ae9acde578",
+      "name": "Has Urgent Alerts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5936,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// INPUTS\n// ============================================\nconst items = $input.all();\n\nconsole.log('\\n╔═══════════════════════════════════════════════════════════╗');\nconsole.log('║  PROCESS & STRUCTURE DATA - SEPARATE ADS & LSA            ║');\nconsole.log('╚═══════════════════════════════════════════════════════════╝');\nconsole.log('Total items received:', items.length);\n\n// Embed Client Name & Lead Goal from Calculate Date Ranges node\nconst dateNode = $('Calculate Date Ranges').first()?.json || {};\nconst embeddedClientName = dateNode['Client Name'] ?? null;\nconst embeddedLeadGoal = dateNode['Monthly Lead Goal'] ?? null;\nconst embeddedAmEmail = dateNode['AM Email'] ?? null;\nconst embeddedIndustry = dateNode.Industry ?? null;\n\n// ⭐ CAPTURE DATE RANGES FROM CALCULATE DATE RANGES NODE\nconst date7Start = dateNode.date7Start ?? null;\nconst date7End = dateNode.date7End ?? null;\nconst datePrev7Start = dateNode.datePrev7Start ?? null;\nconst datePrev7End = dateNode.datePrev7End ?? null;\nconst dateYoY7Start = dateNode.dateYoY7Start ?? null;\nconst dateYoY7End = dateNode.dateYoY7End ?? null;\nconst date30Start = dateNode.date30Start ?? null;\nconst date30End = dateNode.date30End ?? null;\nconst datePrev30Start = dateNode.datePrev30Start ?? null;\nconst datePrev30End = dateNode.datePrev30End ?? null;\nconst dateYoY30Start = dateNode.dateYoY30Start ?? null;\nconst dateYoY30End = dateNode.dateYoY30End ?? null;\nconst dateRange = dateNode.dateRange ?? null;\n\nconsole.log('\\n📅 DATE RANGES CAPTURED:');\nconsole.log('7-Day Current:', date7Start, 'to', date7End);\nconsole.log('30-Day Current:', date30Start, 'to', date30End);\n\n// Base client object\nconst client = items.find(i => i.json.Name)?.json || {};\nconst clientIndustry = client.Industry ?? embeddedIndustry;\n\n// ============================================\n// GA4 – IDENTIFY REPORTS & EXTRACT DATA\n// ============================================\nconst ga4Items = items.filter(i => Array.isArray(i.json.rows));\nconst ga4_7 = ga4Items[0]?.json || {};\nconst ga4_30 = ga4Items[1]?.json || {};\nconst rows7 = ga4_7.rows || [];\nconst rows30 = ga4_30.rows || [];\n\nconsole.log('\\n📊 GA4 DATA STRUCTURE:');\nconsole.log('7-Day rows:', rows7.length);\nconsole.log('30-Day rows:', rows30.length);\n\n// ✅ Helper to filter by source/medium and date range\nconst sumMetricBySourceMedium = (rows, sources, mediums, dateRange, metricIndex) => {\n  return rows\n    .filter(r => {\n      const source = r.dimensionValues?.[0]?.value?.toLowerCase() || '';\n      const medium = r.dimensionValues?.[1]?.value?.toLowerCase() || '';\n      const range = r.dimensionValues?.[2]?.value || '';\n      \n      const sourceMatch = sources.some(s => source.includes(s.toLowerCase()));\n      const mediumMatch = mediums.some(m => medium.includes(m.toLowerCase()));\n      \n      return sourceMatch && mediumMatch && range === dateRange;\n    })\n    .reduce((sum, r) => sum + Number(r.metricValues?.[metricIndex]?.value || 0), 0);\n};\n\n// ✅ Helper to sum ALL channels for totals\nconst sumMetricByDateRange = (rows, dateRange, metricIndex) => {\n  return rows\n    .filter(r => r.dimensionValues?.[2]?.value === dateRange)\n    .reduce((sum, r) => sum + Number(r.metricValues?.[metricIndex]?.value || 0), 0);\n};\n\n// ✅ NEW: Helper to sum ALL organic traffic (any source with medium = organic)\nconst sumAllOrganic = (rows, dateRange, metricIndex) => {\n  return rows\n    .filter(r => {\n      const medium = r.dimensionValues?.[1]?.value?.toLowerCase() || '';\n      const range = r.dimensionValues?.[2]?.value || '';\n      return medium === 'organic' && range === dateRange;\n    })\n    .reduce((sum, r) => sum + Number(r.metricValues?.[metricIndex]?.value || 0), 0);\n};\n\n// ============================================\n// OVERALL METRICS (All Channels Combined)\n// ============================================\n\n// 7-Day Overall\nconst sessions7 = sumMetricByDateRange(rows7, 'date_range_0', 0);\nconst sessionsPrev7 = sumMetricByDateRange(rows7, 'date_range_1', 0);\nconst sessionsYoY7 = sumMetricByDateRange(rows7, 'date_range_2', 0);\nconst conversions7 = sumMetricByDateRange(rows7, 'date_range_0', 2);\nconst conversionsPrev7 = sumMetricByDateRange(rows7, 'date_range_1', 2);\nconst conversionsYoY7 = sumMetricByDateRange(rows7, 'date_range_2', 2);\n\n// 30-Day Overall\nconst sessions30 = sumMetricByDateRange(rows30, 'date_range_0', 0);\nconst sessionsPrev30 = sumMetricByDateRange(rows30, 'date_range_1', 0);\nconst sessionsYoY30 = sumMetricByDateRange(rows30, 'date_range_2', 0);\nconst conversions30 = sumMetricByDateRange(rows30, 'date_range_0', 2);\nconst conversionsPrev30 = sumMetricByDateRange(rows30, 'date_range_1', 2);\nconst conversionsYoY30 = sumMetricByDateRange(rows30, 'date_range_2', 2);\n\nconsole.log('\\n📊 OVERALL TOTALS:');\nconsole.log('7-Day - Sessions:', sessions7, '| Conversions:', conversions7);\nconsole.log('30-Day - Sessions:', sessions30, '| Conversions:', conversions30);\n\n// ============================================\n// ORGANIC SEARCH METRICS (ALL SEARCH ENGINES)\n// ============================================\n\n// 7-Day Organic (ALL organic search - Google, Bing, Yahoo, DuckDuckGo, etc.)\nconst organicSessions7 = sumAllOrganic(rows7, 'date_range_0', 0);\nconst organicSessionsPrev7 = sumAllOrganic(rows7, 'date_range_1', 0);\nconst organicSessionsYoY7 = sumAllOrganic(rows7, 'date_range_2', 0);\nconst organicConversions7 = sumAllOrganic(rows7, 'date_range_0', 2);\nconst organicConversionsPrev7 = sumAllOrganic(rows7, 'date_range_1', 2);\nconst organicConversionsYoY7 = sumAllOrganic(rows7, 'date_range_2', 2);\n\n// 30-Day Organic (ALL organic search)\nconst organicSessions30 = sumAllOrganic(rows30, 'date_range_0', 0);\nconst organicSessionsPrev30 = sumAllOrganic(rows30, 'date_range_1', 0);\nconst organicSessionsYoY30 = sumAllOrganic(rows30, 'date_range_2', 0);\nconst organicConversions30 = sumAllOrganic(rows30, 'date_range_0', 2);\nconst organicConversionsPrev30 = sumAllOrganic(rows30, 'date_range_1', 2);\nconst organicConversionsYoY30 = sumAllOrganic(rows30, 'date_range_2', 2);\n\nconsole.log('\\n🌱 ORGANIC SEARCH (ALL ENGINES):');\nconsole.log('7-Day - Sessions:', organicSessions7, '| Conversions:', organicConversions7);\nconsole.log('30-Day - Sessions:', organicSessions30, '| Conversions:', organicConversions30);\n\n// ============================================\n// PAID SEARCH METRICS (Google CPC only)\n// ============================================\n\n// 7-Day Paid Search (Google CPC only)\nconst paidSearchSessions7 = sumMetricBySourceMedium(rows7, ['google'], ['cpc'], 'date_range_0', 0);\nconst paidSearchSessionsPrev7 = sumMetricBySourceMedium(rows7, ['google'], ['cpc'], 'date_range_1', 0);\nconst paidSearchSessionsYoY7 = sumMetricBySourceMedium(rows7, ['google'], ['cpc'], 'date_range_2', 0);\nconst paidSearchConversions7 = sumMetricBySourceMedium(rows7, ['google'], ['cpc'], 'date_range_0', 2);\nconst paidSearchConversionsPrev7 = sumMetricBySourceMedium(rows7, ['google'], ['cpc'], 'date_range_1', 2);\nconst paidSearchConversionsYoY7 = sumMetricBySourceMedium(rows7, ['google'], ['cpc'], 'date_range_2', 2);\n\n// 30-Day Paid Search (Google CPC only)\nconst paidSearchSessions30 = sumMetricBySourceMedium(rows30, ['google'], ['cpc'], 'date_range_0', 0);\nconst paidSearchSessionsPrev30 = sumMetricBySourceMedium(rows30, ['google'], ['cpc'], 'date_range_1', 0);\nconst paidSearchSessionsYoY30 = sumMetricBySourceMedium(rows30, ['google'], ['cpc'], 'date_range_2', 0);\nconst paidSearchConversions30 = sumMetricBySourceMedium(rows30, ['google'], ['cpc'], 'date_range_0', 2);\nconst paidSearchConversionsPrev30 = sumMetricBySourceMedium(rows30, ['google'], ['cpc'], 'date_range_1', 2);\nconst paidSearchConversionsYoY30 = sumMetricBySourceMedium(rows30, ['google'], ['cpc'], 'date_range_2', 2);\n\nconsole.log('\\n💰 PAID SEARCH (Google Ads):');\nconsole.log('7-Day - Sessions:', paidSearchSessions7, '| Conversions:', paidSearchConversions7);\nconsole.log('30-Day - Sessions:', paidSearchSessions30, '| Conversions:', paidSearchConversions30);\n\n// ============================================\n// PAID SOCIAL METRICS (Meta, LinkedIn, etc.)\n// ============================================\n\n// 7-Day Paid Social (Facebook, Instagram, LinkedIn)\nconst paidSocialSessions7 = sumMetricBySourceMedium(\n  rows7, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_0', \n  0\n);\nconst paidSocialSessionsPrev7 = sumMetricBySourceMedium(\n  rows7, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_1', \n  0\n);\nconst paidSocialSessionsYoY7 = sumMetricBySourceMedium(\n  rows7, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_2', \n  0\n);\nconst paidSocialConversions7 = sumMetricBySourceMedium(\n  rows7, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_0', \n  2\n);\nconst paidSocialConversionsPrev7 = sumMetricBySourceMedium(\n  rows7, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_1', \n  2\n);\nconst paidSocialConversionsYoY7 = sumMetricBySourceMedium(\n  rows7, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_2', \n  2\n);\n\n// 30-Day Paid Social\nconst paidSocialSessions30 = sumMetricBySourceMedium(\n  rows30, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_0', \n  0\n);\nconst paidSocialSessionsPrev30 = sumMetricBySourceMedium(\n  rows30, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_1', \n  0\n);\nconst paidSocialSessionsYoY30 = sumMetricBySourceMedium(\n  rows30, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_2', \n  0\n);\nconst paidSocialConversions30 = sumMetricBySourceMedium(\n  rows30, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_0', \n  2\n);\nconst paidSocialConversionsPrev30 = sumMetricBySourceMedium(\n  rows30, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_1', \n  2\n);\nconst paidSocialConversionsYoY30 = sumMetricBySourceMedium(\n  rows30, \n  ['facebook', 'instagram', 'linkedin', 'fb', 'ig'], \n  ['cpc', 'paid', 'ppc'], \n  'date_range_2', \n  2\n);\n\nconsole.log('\\n📱 PAID SOCIAL:');\nconsole.log('7-Day - Sessions:', paidSocialSessions7, '| Conversions:', paidSocialConversions7);\nconsole.log('30-Day - Sessions:', paidSocialSessions30, '| Conversions:', paidSocialConversions30);\n\n// ============================================\n// OTHER CHANNELS (Direct, Referral)\n// ============================================\nconst directSessions7 = sumMetricBySourceMedium(rows7, ['(direct)'], ['(none)'], 'date_range_0', 0);\nconst directSessions30 = sumMetricBySourceMedium(rows30, ['(direct)'], ['(none)'], 'date_range_0', 0);\n\nconst referralSessions7 = sumMetricBySourceMedium(rows7, [''], ['referral'], 'date_range_0', 0);\nconst referralSessions30 = sumMetricBySourceMedium(rows30, [''], ['referral'], 'date_range_0', 0);\n\n// ============================================\n// CALLRAIL DATA\n// ============================================\nconst callrailItem = items.find(i => i.json.callrail_aggregated);\nconst cr = callrailItem?.json.callrail_aggregated || {};\n\nconst calls7 = cr.calls7 || 0;\nconst callsPrev7 = cr.callsPrev7 || 0;\nconst callsYoY7 = cr.callsYoY7 || 0;\nconst missedCalls7 = cr.missedCalls7 || 0;\nconst missedCallsPrev7 = cr.missedCallsPrev7 || 0;\nconst missedCallsYoY7 = cr.missedCallsYoY7 || 0;\n\nconst calls30 = cr.calls30 || 0;\nconst callsPrev30 = cr.callsPrev30 || 0;\nconst callsYoY30 = cr.callsYoY30 || 0;\nconst missedCalls30 = cr.missedCalls30 || 0;\nconst missedCallsPrev30 = cr.missedCallsPrev30 || 0;\nconst missedCallsYoY30 = cr.missedCallsYoY30 || 0;\n\n// ============================================\n// ⭐ NEW: SEPARATE GOOGLE ADS & LSA DATA\n// ============================================\nconst adsItems = items.filter(i => \n  i.json.period && \n  typeof i.json.period === 'string' &&\n  i.json.total_impressions !== undefined &&\n  i.json.data_type // Must have data_type field\n);\n\nconsole.log('\\n💰 PROCESSING SEPARATE ADS DATA:');\nconsole.log('Total ads items:', adsItems.length);\n\n// Helper to get data by period and type\nconst getAdsByPeriodAndType = (period, dataType) => {\n  const item = adsItems.find(i => \n    i.json.period === period && \n    i.json.data_type === dataType\n  );\n  \n  if (!item) {\n    console.log(`  ⚠️  No ${dataType} data for ${period}`);\n    return {\n      impressions: 0, clicks: 0, cost: 0, conversions: 0,\n      ctr: '0.00', cpc: '0.00', conversionRate: '0.00', roas: '0.00'\n    };\n  }\n  \n  const data = item.json;\n  console.log(`  ✅ ${dataType} - ${period}: Cost=$${data.total_cost || 0}, Conv=${data.total_conversions || 0}`);\n  \n  return {\n    impressions: data.total_impressions || 0,\n    clicks: data.total_clicks || 0,\n    cost: Number(data.total_cost || 0),\n    conversions: data.total_conversions || 0,\n    ctr: data.ctr || '0.00',\n    cpc: data.cpc || '0.00',\n    conversionRate: data.conversion_rate || '0.00',\n    roas: data.roas || '0.00'\n  };\n};\n\n// ========== GOOGLE ADS (Regular Ads) ==========\nconst googleAds7Current = getAdsByPeriodAndType('7day_current', 'google_ads');\nconst googleAds7Previous = getAdsByPeriodAndType('7day_previous', 'google_ads');\nconst googleAds30Current = getAdsByPeriodAndType('30day_current', 'google_ads');\nconst googleAds30Previous = getAdsByPeriodAndType('30day_previous', 'google_ads');\n\n// ========== LSA (Local Services Ads) ==========\nconst lsa7Current = getAdsByPeriodAndType('7day_current', 'lsa');\nconst lsa7Previous = getAdsByPeriodAndType('7day_previous', 'lsa');\nconst lsa30Current = getAdsByPeriodAndType('30day_current', 'lsa');\nconst lsa30Previous = getAdsByPeriodAndType('30day_previous', 'lsa');\n\nconsole.log('\\n💰 GOOGLE ADS SPEND:');\nconsole.log('7-Day: $' + googleAds7Current.cost.toFixed(2));\nconsole.log('30-Day: $' + googleAds30Current.cost.toFixed(2));\n\nconsole.log('\\n🏠 LSA SPEND:');\nconsole.log('7-Day: $' + lsa7Current.cost.toFixed(2));\nconsole.log('30-Day: $' + lsa30Current.cost.toFixed(2));\n\n// ========== COMBINED TOTALS (Google Ads + LSA) ==========\nconst totalPaidSpend7 = googleAds7Current.cost + lsa7Current.cost;\nconst totalPaidSpend30 = googleAds30Current.cost + lsa30Current.cost;\nconst totalPaidConversions7 = googleAds7Current.conversions + lsa7Current.conversions;\nconst totalPaidConversions30 = googleAds30Current.conversions + lsa30Current.conversions;\n\nconsole.log('\\n💸 TOTAL PAID (Ads + LSA):');\nconsole.log('7-Day Spend: $' + totalPaidSpend7.toFixed(2));\nconsole.log('30-Day Spend: $' + totalPaidSpend30.toFixed(2));\nconsole.log('7-Day Conversions: ' + totalPaidConversions7);\nconsole.log('30-Day Conversions: ' + totalPaidConversions30);\n\n// Calculate CPL for combined paid\nconst combinedCPL7 = totalPaidConversions7 > 0 \n  ? (totalPaidSpend7 / totalPaidConversions7).toFixed(2) \n  : '0.00';\n\nconst combinedCPL30 = totalPaidConversions30 > 0 \n  ? (totalPaidSpend30 / totalPaidConversions30).toFixed(2) \n  : '0.00';\n\nconsole.log('Combined CPL 7-Day: $' + combinedCPL7);\nconsole.log('Combined CPL 30-Day: $' + combinedCPL30);\n\n// ============================================\n// PAID SOCIAL SPEND DATA (Placeholder)\n// ============================================\nconst paidSocialSpend7 = 0;\nconst paidSocialSpend30 = 0;\n\nconst paidSocialCPL7 = paidSocialConversions7 > 0 && paidSocialSpend7 > 0\n  ? (paidSocialSpend7 / paidSocialConversions7).toFixed(2) \n  : '0.00';\n\nconst paidSocialCPL30 = paidSocialConversions30 > 0 && paidSocialSpend30 > 0\n  ? (paidSocialSpend30 / paidSocialConversions30).toFixed(2) \n  : '0.00';\n\n// ============================================\n// FINAL OUTPUT - STRUCTURED FOR TABLES\n// ============================================\nconsole.log('\\n═══════════════════════════════════════════════════════════');\nconsole.log('✅ DATA PROCESSING COMPLETE');\nconsole.log('═══════════════════════════════════════════════════════════\\n');\n\nreturn [{\n  json: {\n    ...client,\n    clientName: embeddedClientName,\n    monthlyLeadGoal: embeddedLeadGoal,\n    amEmail: embeddedAmEmail,\n    industry: clientIndustry,\n\n    // ⭐ DATE RANGES\n    date7Start,\n    date7End,\n    datePrev7Start,\n    datePrev7End,\n    dateYoY7Start,\n    dateYoY7End,\n    date30Start,\n    date30End,\n    datePrev30Start,\n    datePrev30End,\n    dateYoY30Start,\n    dateYoY30End,\n    dateRange,\n\n    // ========== OVERALL METRICS ==========\n    overall: {\n      sessions7, sessionsPrev7, sessionsYoY7,\n      sessions30, sessionsPrev30, sessionsYoY30,\n      conversions7, conversionsPrev7, conversionsYoY7,\n      conversions30, conversionsPrev30, conversionsYoY30\n    },\n\n    // ========== ORGANIC SEARCH (ALL ENGINES) ==========\n    organic: {\n      sessions7: organicSessions7,\n      sessionsPrev7: organicSessionsPrev7,\n      sessionsYoY7: organicSessionsYoY7,\n      sessions30: organicSessions30,\n      sessionsPrev30: organicSessionsPrev30,\n      sessionsYoY30: organicSessionsYoY30,\n      conversions7: organicConversions7,\n      conversionsPrev7: organicConversionsPrev7,\n      conversionsYoY7: organicConversionsYoY7,\n      conversions30: organicConversions30,\n      conversionsPrev30: organicConversionsPrev30,\n      conversionsYoY30: organicConversionsYoY30\n    },\n\n    // ========== GOOGLE ADS (Regular Ads - SEPARATED) ==========\n    googleAds: {\n      spend7: googleAds7Current.cost.toFixed(2),\n      spendPrev7: googleAds7Previous.cost.toFixed(2),\n      spend30: googleAds30Current.cost.toFixed(2),\n      spendPrev30: googleAds30Previous.cost.toFixed(2),\n      conversions7: googleAds7Current.conversions,\n      conversionsPrev7: googleAds7Previous.conversions,\n      conversions30: googleAds30Current.conversions,\n      conversionsPrev30: googleAds30Previous.conversions,\n      clicks7: googleAds7Current.clicks,\n      clicks30: googleAds30Current.clicks,\n      ctr7: googleAds7Current.ctr,\n      ctr30: googleAds30Current.ctr,\n      cpl7: googleAds7Current.conversions > 0 \n        ? (googleAds7Current.cost / googleAds7Current.conversions).toFixed(2) \n        : '0.00',\n      cpl30: googleAds30Current.conversions > 0 \n        ? (googleAds30Current.cost / googleAds30Current.conversions).toFixed(2) \n        : '0.00'\n    },\n\n    // ========== LSA (Local Services Ads - SEPARATED) ==========\n    lsa: {\n      spend7: lsa7Current.cost.toFixed(2),\n      spendPrev7: lsa7Previous.cost.toFixed(2),\n      spend30: lsa30Current.cost.toFixed(2),\n      spendPrev30: lsa30Previous.cost.toFixed(2),\n      conversions7: lsa7Current.conversions,\n      conversionsPrev7: lsa7Previous.conversions,\n      conversions30: lsa30Current.conversions,\n      conversionsPrev30: lsa30Previous.conversions,\n      clicks7: lsa7Current.clicks,\n      clicks30: lsa30Current.clicks,\n      ctr7: lsa7Current.ctr,\n      ctr30: lsa30Current.ctr,\n      cpl7: lsa7Current.conversions > 0 \n        ? (lsa7Current.cost / lsa7Current.conversions).toFixed(2) \n        : '0.00',\n      cpl30: lsa30Current.conversions > 0 \n        ? (lsa30Current.cost / lsa30Current.conversions).toFixed(2) \n        : '0.00'\n    },\n\n    // ========== PAID SEARCH (COMBINED FOR BACKWARD COMPATIBILITY) ==========\n    paidSearch: {\n      sessions7: paidSearchSessions7,\n      sessionsPrev7: paidSearchSessionsPrev7,\n      sessionsYoY7: paidSearchSessionsYoY7,\n      sessions30: paidSearchSessions30,\n      sessionsPrev30: paidSearchSessionsPrev30,\n      sessionsYoY30: paidSearchSessionsYoY30,\n      conversions7: paidSearchConversions7,\n      conversionsPrev7: paidSearchConversionsPrev7,\n      conversionsYoY7: paidSearchConversionsYoY7,\n      conversions30: paidSearchConversions30,\n      conversionsPrev30: paidSearchConversionsPrev30,\n      conversionsYoY30: paidSearchConversionsYoY30,\n      spend7: totalPaidSpend7.toFixed(2),\n      spendPrev7: (googleAds7Previous.cost + lsa7Previous.cost).toFixed(2),\n      spend30: totalPaidSpend30.toFixed(2),\n      spendPrev30: (googleAds30Previous.cost + lsa30Previous.cost).toFixed(2),\n      cpl7: combinedCPL7,\n      cpl30: combinedCPL30,\n      clicks7: googleAds7Current.clicks + lsa7Current.clicks,\n      clicks30: googleAds30Current.clicks + lsa30Current.clicks,\n      ctr7: '0.00', // Could calculate if needed\n      ctr30: '0.00'  // Could calculate if needed\n    },\n\n    // ========== PAID SOCIAL ==========\n    paidSocial: {\n      sessions7: paidSocialSessions7,\n      sessionsPrev7: paidSocialSessionsPrev7,\n      sessionsYoY7: paidSocialSessionsYoY7,\n      sessions30: paidSocialSessions30,\n      sessionsPrev30: paidSocialSessionsPrev30,\n      sessionsYoY30: paidSocialSessionsYoY30,\n      conversions7: paidSocialConversions7,\n      conversionsPrev7: paidSocialConversionsPrev7,\n      conversionsYoY7: paidSocialConversionsYoY7,\n      conversions30: paidSocialConversions30,\n      conversionsPrev30: paidSocialConversionsPrev30,\n      conversionsYoY30: paidSocialConversionsYoY30,\n      spend7: paidSocialSpend7.toFixed(2),\n      spend30: paidSocialSpend30.toFixed(2),\n      cpl7: paidSocialCPL7,\n      cpl30: paidSocialCPL30\n    },\n\n    // ========== CALLRAIL ==========\n    calls: {\n      calls7, callsPrev7, callsYoY7,\n      calls30, callsPrev30, callsYoY30,\n      missedCalls7, missedCallsPrev7, missedCallsYoY7,\n      missedCalls30, missedCallsPrev30, missedCallsYoY30\n    },\n\n    // ========== OTHER CHANNELS ==========\n    other: {\n      directSessions7,\n      directSessions30,\n      referralSessions7,\n      referralSessions30\n    }\n  }\n}];"
+      },
+      "name": "Process & Structure Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4272,
+        2432
+      ],
+      "id": "84255b50-1f2f-46f4-9384-1afe297a0623"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\n\nconst pctChange = (current, previous) => {\n  if (!previous || Number(previous) === 0) return null;\n  return ((Number(current) - Number(previous)) / Number(previous)) * 100;\n};\n\n// Traffic\nconst traffic7Pct = pctChange(d.sessions7, d.sessionsPrev7);\nconst traffic7YoYPct = pctChange(d.sessions7, d.sessionsYoY7);\n\nconst traffic30Pct = pctChange(d.sessions30, d.sessionsPrev30);\nconst traffic30YoYPct = pctChange(d.sessions30, d.sessionsYoY30);\n\n// Calls\nconst calls7Pct = pctChange(d.calls7, d.callsPrev7);\nconst calls30Pct = pctChange(d.calls30, d.callsPrev30);\n\n// Ads\nconst cpcPct = pctChange(Number(d.cpc7), Number(d.cpcPrev7));\nconst costPerConvPct = pctChange(\n  Number(d.costPerConv30),\n  Number(d.costPerConvPrev30)\n);\n\n// Spend pacing\nconst spendPctOfTarget =\n  d.adSpendTarget7 && Number(d.adSpendTarget7) > 0\n    ? (Number(d.adSpend7) / Number(d.adSpendTarget7)) * 100\n    : null;\n\nreturn [{\n  json: {\n    ...d,\n    alertMetrics: {\n      traffic7Pct,\n      traffic7YoYPct,\n      traffic30Pct,\n      traffic30YoYPct,\n      calls7Pct,\n      calls30Pct,\n      cpcPct,\n      costPerConvPct,\n      spendPctOfTarget\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4528,
+        2416
+      ],
+      "id": "5b835222-1e49-4ef8-a6d2-f0624e752809",
+      "name": "Compute Alert Metrics",
+      "notes": "Compute Alert Metrics"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\n\n// ---------- Date checks ----------\nconst today = new Date();\nconst month = today.getMonth(); // 0-based\nconst day = today.getDate();\n\n// Dec 20 – Jan 2 suppression\nconst isHolidayWindow =\n  (month === 11 && day >= 20) || (month === 0 && day <= 2);\n\n// Client Month 1 suppression\nconst clientStart = d.clientStartDate ? new Date(d.clientStartDate) : null;\nconst isMonthOne =\n  clientStart &&\n  (today - clientStart) / (1000 * 60 * 60 * 24) < 30;\n\n// Known issues flag (manual override from sheet)\nconst hasKnownIssues = d.suppressAlerts === true;\n\nreturn [{\n  json: {\n    ...d,\n    alertSuppression: {\n      isHolidayWindow,\n      isMonthOne,\n      hasKnownIssues,\n      suppressAll: isHolidayWindow || isMonthOne || hasKnownIssues\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4768,
+        2416
+      ],
+      "id": "884febb3-1f55-474b-aa5d-e91426561e57",
+      "name": "Apply Suppression Rules",
+      "notes": "Compute Alert Metrics"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "901a9a83-3522-46b4-967e-f38c865946dd",
+      "name": "Wait 2s14",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4160,
+        2656
+      ],
+      "webhookId": "bf1d7b8e-7bf4-469f-9b5f-6318ace21816"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "2f51d160-8cf4-475e-8667-8ef868c2f215",
+      "name": "Wait 2s15",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4400,
+        2624
+      ],
+      "webhookId": "bf1d7b8e-7bf4-469f-9b5f-6318ace21816"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://googleads.googleapis.com/v20/customers/{{ $json['Google Ads Customer ID'] }}/googleAds:search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleAdsOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "developer-token",
+              "value": "0DyPXIrDYvxJhKACOyARFQ"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "login-customer-id",
+              "value": "={{ $json['Google Ads Manager ID '] }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"SELECT campaign.id, campaign.name, segments.date, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '{{ $json.gads_start }}' AND '{{ $json.gads_end }}'\"\n}",
+        "options": {
+          "response": {
+            "response": {}
+          },
+          "timeout": 30000
+        }
+      },
+      "name": "Get Campaign Metrics1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        3040
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "id": "2bdd396e-7f0e-46f9-96e7-e0f5c56a4777",
+      "credentials": {
+        "googleAdsOAuth2Api": {
+          "id": "UYfP9tlnJlzufeUc",
+          "name": "Google Ads account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst periods = [\n  {period:'7day_current', start:item.date7Start, end:item.date7End},\n  {period:'7day_previous', start:item.datePrev7Start, end:item.datePrev7End},\n  {period:'7day_yoy', start:item.dateYoY7Start, end:item.dateYoY7End},\n  {period:'30day_current', start:item.date30Start, end:item.date30End},\n  {period:'30day_previous', start:item.datePrev30Start, end:item.datePrev30End},\n  {period:'30day_yoy', start:item.dateYoY30Start, end:item.dateYoY30End}\n];\nreturn periods.map(p => ({json:{...item, gads_period: p.period, gads_start: p.start, gads_end: p.end}}));"
+      },
+      "name": "Split Ads Periods1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2176,
+        2736
+      ],
+      "id": "d8515a29-e1fc-4b77-a1f4-6c55bc15a003"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Attach period metadata from the loop\nconst httpResponse = $input.first().json;\nconst loopItem = $('Loop Through Periods5').item.json;\n\nconsole.log('\\n🔗 Processing period:', loopItem.gads_period);\nconsole.log('   Date range:', loopItem.gads_start, 'to', loopItem.gads_end);\nconsole.log('   Results:', httpResponse.results?.length || 0);\n\nreturn [{\n  json: {\n    ...httpResponse,\n    gads_period: loopItem.gads_period,\n    gads_start: loopItem.gads_start,\n    gads_end: loopItem.gads_end\n  }\n}];"
+      },
+      "name": "Attach Period Metadata1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        3040
+      ],
+      "id": "a791dbaa-6228-4797-9bd2-2507183797f8"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "15253c20-9626-4463-86dd-6aaf0598cd7f",
+      "name": "Wait 2s20",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3232,
+        3040
+      ],
+      "webhookId": "bf1d7b8e-7bf4-469f-9b5f-6318ace21816"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "name": "Loop Through Periods5",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2480,
+        2768
+      ],
+      "id": "4acc2f70-dc06-4b6e-a756-d973aa3f82b1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate GOOGLE ADS metrics by period (excludes LSA campaigns)\nconst items = $input.all();\nconst aggregated = {};\n\nconsole.log('\\n╔═══════════════════════════════════════════════════════════╗');\nconsole.log('║  AGGREGATE GOOGLE ADS DATA (LSA EXCLUDED)                ║');\nconsole.log('╚═══════════════════════════════════════════════════════════╝');\nconsole.log('Total input items:', items.length);\n\nfor (const item of items) {\n  const period = item.json.gads_period;\n  const results = item.json.results || [];\n  \n  console.log(`\\n━━━ Processing: ${period} ━━━`);\n  console.log(`  Results count: ${results.length}`);\n  \n  if (!period) {\n    console.error('❌ MISSING PERIOD');\n    continue;\n  }\n  \n  if (!aggregated[period]) {\n    aggregated[period] = {\n      period: period,\n      start_date: item.json.gads_start,\n      end_date: item.json.gads_end,\n      total_impressions: 0,\n      total_clicks: 0,\n      total_cost_micros: 0,\n      total_conversions: 0,\n      total_conversions_value: 0,\n      campaigns: []\n    };\n  }\n  \n  for (const result of results) {\n    const campaign = result.campaign || {};\n    const metrics = result.metrics || {};\n    const segments = result.segments || {};\n    const campaignName = campaign.name || '';\n    \n    // SKIP LSA campaigns - filter by campaign name patterns\n    if (campaignName.toLowerCase().includes('lsa') || \n        campaignName.toLowerCase().includes('local service') ||\n        campaignName.toLowerCase().includes('localservicescampaign')) {\n      console.log(`  ⏭️  Skipping LSA campaign: ${campaignName}`);\n      continue;\n    }\n    \n    console.log(`  ✅ Including Google Ads campaign: ${campaignName}`);\n    \n    aggregated[period].total_impressions += parseInt(metrics.impressions || 0);\n    aggregated[period].total_clicks += parseInt(metrics.clicks || 0);\n    aggregated[period].total_cost_micros += parseInt(metrics.costMicros || 0);\n    aggregated[period].total_conversions += parseFloat(metrics.conversions || 0);\n    aggregated[period].total_conversions_value += parseFloat(metrics.conversionsValue || 0);\n    \n    aggregated[period].campaigns.push({\n      campaign_id: campaign.id,\n      campaign_name: campaign.name,\n      date: segments.date,\n      impressions: parseInt(metrics.impressions || 0),\n      clicks: parseInt(metrics.clicks || 0),\n      cost_micros: parseInt(metrics.costMicros || 0),\n      conversions: parseFloat(metrics.conversions || 0),\n      conversions_value: parseFloat(metrics.conversionsValue || 0)\n    });\n  }\n  \n  aggregated[period].total_cost = aggregated[period].total_cost_micros / 1000000;\n  aggregated[period].ctr = aggregated[period].total_impressions > 0 \n    ? (aggregated[period].total_clicks / aggregated[period].total_impressions * 100).toFixed(2) \n    : '0.00';\n  aggregated[period].cpc = aggregated[period].total_clicks > 0 \n    ? (aggregated[period].total_cost / aggregated[period].total_clicks).toFixed(2) \n    : '0.00';\n  aggregated[period].conversion_rate = aggregated[period].total_clicks > 0 \n    ? (aggregated[period].total_conversions / aggregated[period].total_clicks * 100).toFixed(2) \n    : '0.00';\n  aggregated[period].roas = aggregated[period].total_cost > 0 \n    ? (aggregated[period].total_conversions_value / aggregated[period].total_cost).toFixed(2) \n    : '0.00';\n}\n\nconst outputArray = Object.values(aggregated);\n\nconsole.log('\\n═══════════════════════════════════════════════════════════');\nconsole.log('✅ GOOGLE ADS OUTPUT SUMMARY:');\nconsole.log('Total periods created:', outputArray.length);\noutputArray.forEach((data, i) => {\n  console.log(`\\n${i + 1}. ${data.period}`);\n  console.log(`   Cost: $${data.total_cost.toFixed(2)}`);\n  console.log(`   Impressions: ${data.total_impressions}`);\n  console.log(`   Clicks: ${data.total_clicks}`);\n  console.log(`   Conversions: ${data.total_conversions}`);\n  console.log(`   Campaigns: ${data.campaigns.length}`);\n});\nconsole.log('═══════════════════════════════════════════════════════════\\n');\n\nreturn outputArray.map(data => ({json: {...data, data_type: 'google_ads'}}));"
+      },
+      "name": "Filtered-Aggregate Google Ads Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        2624
+      ],
+      "id": "c227fa3b-030b-4bf5-8a85-545d88700077"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate LSA metrics by period (only LSA campaigns)\nconst items = $input.all();\nconst aggregated = {};\n\nconsole.log('\\n╔═══════════════════════════════════════════════════════════╗');\nconsole.log('║  AGGREGATE LSA DATA (LSA ONLY)                           ║');\nconsole.log('╚═══════════════════════════════════════════════════════════╝');\nconsole.log('Total input items:', items.length);\n\nfor (const item of items) {\n  const period = item.json.gads_period;\n  const results = item.json.results || [];\n  \n  console.log(`\\n━━━ Processing: ${period} ━━━`);\n  console.log(`  Results count: ${results.length}`);\n  \n  if (!period) {\n    console.error('❌ MISSING PERIOD');\n    continue;\n  }\n  \n  if (!aggregated[period]) {\n    aggregated[period] = {\n      period: period,\n      start_date: item.json.gads_start,\n      end_date: item.json.gads_end,\n      total_impressions: 0,\n      total_clicks: 0,\n      total_cost_micros: 0,\n      total_conversions: 0,\n      total_conversions_value: 0,\n      campaigns: []\n    };\n  }\n  \n  for (const result of results) {\n    const campaign = result.campaign || {};\n    const metrics = result.metrics || {};\n    const segments = result.segments || {};\n    const campaignName = campaign.name || '';\n    \n    // ONLY INCLUDE LSA campaigns - filter by campaign name patterns\n    if (!campaignName.toLowerCase().includes('lsa') && \n        !campaignName.toLowerCase().includes('local service') &&\n        !campaignName.toLowerCase().includes('localservicescampaign')) {\n      console.log(`  ⏭️  Skipping non-LSA campaign: ${campaignName}`);\n      continue;\n    }\n    \n    console.log(`  ✅ Including LSA campaign: ${campaignName}`);\n    \n    aggregated[period].total_impressions += parseInt(metrics.impressions || 0);\n    aggregated[period].total_clicks += parseInt(metrics.clicks || 0);\n    aggregated[period].total_cost_micros += parseInt(metrics.costMicros || 0);\n    aggregated[period].total_conversions += parseFloat(metrics.conversions || 0);\n    aggregated[period].total_conversions_value += parseFloat(metrics.conversionsValue || 0);\n    \n    aggregated[period].campaigns.push({\n      campaign_id: campaign.id,\n      campaign_name: campaign.name,\n      date: segments.date,\n      impressions: parseInt(metrics.impressions || 0),\n      clicks: parseInt(metrics.clicks || 0),\n      cost_micros: parseInt(metrics.costMicros || 0),\n      conversions: parseFloat(metrics.conversions || 0),\n      conversions_value: parseFloat(metrics.conversionsValue || 0)\n    });\n  }\n  \n  aggregated[period].total_cost = aggregated[period].total_cost_micros / 1000000;\n  aggregated[period].ctr = aggregated[period].total_impressions > 0 \n    ? (aggregated[period].total_clicks / aggregated[period].total_impressions * 100).toFixed(2) \n    : '0.00';\n  aggregated[period].cpc = aggregated[period].total_clicks > 0 \n    ? (aggregated[period].total_cost / aggregated[period].total_clicks).toFixed(2) \n    : '0.00';\n  aggregated[period].conversion_rate = aggregated[period].total_clicks > 0 \n    ? (aggregated[period].total_conversions / aggregated[period].total_clicks * 100).toFixed(2) \n    : '0.00';\n  aggregated[period].roas = aggregated[period].total_cost > 0 \n    ? (aggregated[period].total_conversions_value / aggregated[period].total_cost).toFixed(2) \n    : '0.00';\n}\n\nconst outputArray = Object.values(aggregated);\n\nconsole.log('\\n═══════════════════════════════════════════════════════════');\nconsole.log('✅ LSA OUTPUT SUMMARY:');\nconsole.log('Total periods created:', outputArray.length);\noutputArray.forEach((data, i) => {\n  console.log(`\\n${i + 1}. ${data.period}`);\n  console.log(`   Cost: $${data.total_cost.toFixed(2)}`);\n  console.log(`   Impressions: ${data.total_impressions}`);\n  console.log(`   Clicks: ${data.total_clicks}`);\n  console.log(`   Conversions: ${data.total_conversions}`);\n  console.log(`   Campaigns: ${data.campaigns.length}`);\n});\nconsole.log('═══════════════════════════════════════════════════════════\\n');\n\nreturn outputArray.map(data => ({json: {...data, data_type: 'lsa'}}));"
+      },
+      "name": "FILTERED-Aggregate LSA Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        2864
+      ],
+      "id": "45995381-d6be-4c3e-90c7-8226235ab373"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add this as a Code node RIGHT BEFORE \"Process & Structure Data2\"\n// to see what's actually coming out of the merge\n\nconst items = $input.all();\n\nconsole.log('\\n╔═══════════════════════════════════════════════════════════╗');\nconsole.log('║  MERGE OUTPUT DIAGNOSTIC                                  ║');\nconsole.log('╚═══════════════════════════════════════════════════════════╝');\nconsole.log('Total items from merge:', items.length);\n\nitems.forEach((item, i) => {\n  console.log(`\\n━━━━━ ITEM ${i + 1} ━━━━━`);\n  console.log('All keys:', Object.keys(item.json));\n  console.log('\\nKey analysis:');\n  \n  // Check for specific data types\n  const checks = {\n    'GA4 data (rows)': !!item.json.rows,\n    'CallRail data (callrail_aggregated)': !!item.json.callrail_aggregated,\n    'Google Ads (period)': !!item.json.period,\n    'Google Ads (total_impressions)': item.json.total_impressions !== undefined,\n    'Google Ads (total_clicks)': item.json.total_clicks !== undefined,\n    'Google Ads (total_cost)': item.json.total_cost !== undefined,\n    'Client data (Name)': !!item.json.Name,\n    'Date ranges': !!(item.json.date7Start || item.json.date30Start)\n  };\n  \n  Object.keys(checks).forEach(check => {\n    console.log(`  ${checks[check] ? '✓' : '✗'} ${check}`);\n  });\n  \n  // Show period if exists\n  if (item.json.period) {\n    console.log(`\\n  📅 Period: ${item.json.period}`);\n    console.log(`     Cost: $${item.json.total_cost || 0}`);\n    console.log(`     Impressions: ${item.json.total_impressions || 0}`);\n  }\n  \n  // Show sample of data\n  console.log('\\nSample values:');\n  Object.keys(item.json).slice(0, 5).forEach(key => {\n    const val = item.json[key];\n    const display = typeof val === 'object' \n      ? (Array.isArray(val) ? `[Array: ${val.length}]` : '{Object}')\n      : String(val).substring(0, 30);\n    console.log(`  ${key}: ${display}`);\n  });\n});\n\nconsole.log('\\n═══════════════════════════════════════════════════════════\\n');\n\n// Pass through unchanged\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4016,
+        2416
+      ],
+      "id": "e371821d-df8f-4f74-afcc-7fc157e824d0",
+      "name": "Check for Items1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst a = d.analysis;\n\nif (!a) throw new Error('No analysis found');\n\n// ============================================\n// HELPER FUNCTIONS\n// ============================================\nconst pct = (current, previous) => {\n  if (!previous || Number(previous) === 0) return 'N/A';\n  const change = ((Number(current) - Number(previous)) / Number(previous) * 100).toFixed(0);\n  return change >= 0 ? `+${change}%` : `${change}%`;\n};\n\nconst colorChange = (current, previous) => {\n  return Number(current) >= Number(previous) ? '#28a745' : '#dc3545';\n};\n\n// Data availability checks\nconst hasData = (obj, ...keys) => {\n  if (!obj) return false;\n  return keys.some(key => {\n    const val = obj[key];\n    return val !== undefined && val !== null && val !== '' && Number(val) > 0;\n  });\n};\n\nconst hasOverallData = hasData(d.overall, 'sessions7', 'sessions30', 'conversions7', 'conversions30');\nconst hasOrganicData = hasData(d.organic, 'sessions7', 'sessions30', 'conversions7', 'conversions30');\nconst hasGoogleAdsData = hasData(d.googleAds, 'spend7', 'spend30', 'clicks7', 'clicks30', 'conversions7', 'conversions30');\nconst hasLsaData = hasData(d.lsa, 'spend7', 'spend30', 'clicks7', 'clicks30', 'conversions7', 'conversions30');\nconst hasPaidSocialData = hasData(d.paidSocial, 'sessions7', 'sessions30', 'conversions7', 'conversions30', 'spend7', 'spend30');\nconst hasCallsData = hasData(d.calls, 'calls7', 'calls30');\n\n// ============================================\n// TABLE 1: OVERALL PERFORMANCE (WITH YoY)\n// ============================================\nconst overallTable = hasOverallData ? `\n<h3 style=\"margin:25px 0 10px; color: #495057; border-bottom: 2px solid #007bff; padding-bottom: 8px;\">📊 Overall Performance</h3>\n<table style=\"width:100%;border-collapse:collapse;margin-bottom:25px;background:#fff\">\n  <thead>\n    <tr style=\"background:#f8f9fa\">\n      <th style=\"padding:12px;text-align:left;border-bottom:2px solid #dee2e6\">Metric</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">7-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">30-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">WoW</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">MoM</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">YoY</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Sessions</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">${d.overall.sessions7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">${d.overall.sessions30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.overall.sessions7, d.overall.sessionsPrev7)}\">${pct(d.overall.sessions7, d.overall.sessionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.overall.sessions30, d.overall.sessionsPrev30)}\">${pct(d.overall.sessions30, d.overall.sessionsPrev30)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.overall.sessions30, d.overall.sessionsYoY30)}\">${pct(d.overall.sessions30, d.overall.sessionsYoY30)}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee;font-weight:bold\">Conversions (Leads)</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#007bff\">${d.overall.conversions7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#007bff\">${d.overall.conversions30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.overall.conversions7, d.overall.conversionsPrev7)};font-weight:bold\">${pct(d.overall.conversions7, d.overall.conversionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.overall.conversions30, d.overall.conversionsPrev30)};font-weight:bold\">${pct(d.overall.conversions30, d.overall.conversionsPrev30)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.overall.conversions30, d.overall.conversionsYoY30)};font-weight:bold\">${pct(d.overall.conversions30, d.overall.conversionsYoY30)}</td>\n    </tr>\n  </tbody>\n</table>\n` : '';\n\n// ============================================\n// TABLE 2: ORGANIC SEARCH (WITH YoY)\n// ============================================\nconst organicTable = hasOrganicData ? `\n<h3 style=\"margin:25px 0 10px; color: #495057; border-bottom: 2px solid #28a745; padding-bottom: 8px;\">🌱 Organic Search</h3>\n<table style=\"width:100%;border-collapse:collapse;margin-bottom:25px;background:#fff\">\n  <thead>\n    <tr style=\"background:#f8f9fa\">\n      <th style=\"padding:12px;text-align:left;border-bottom:2px solid #dee2e6\">Metric</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">7-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">30-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">WoW</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">MoM</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">YoY</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Sessions</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.organic.sessions7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.organic.sessions30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.organic.sessions7, d.organic.sessionsPrev7)}\">${pct(d.organic.sessions7, d.organic.sessionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.organic.sessions30, d.organic.sessionsPrev30)}\">${pct(d.organic.sessions30, d.organic.sessionsPrev30)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.organic.sessions30, d.organic.sessionsYoY30)}\">${pct(d.organic.sessions30, d.organic.sessionsYoY30)}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;font-weight:bold\">Conversions</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;color:#28a745\">${d.organic.conversions7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;color:#28a745\">${d.organic.conversions30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;color:${colorChange(d.organic.conversions7, d.organic.conversionsPrev7)};font-weight:bold\">${pct(d.organic.conversions7, d.organic.conversionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;color:${colorChange(d.organic.conversions30, d.organic.conversionsPrev30)};font-weight:bold\">${pct(d.organic.conversions30, d.organic.conversionsPrev30)}</td>\n      <td style=\"padding:12px;text-align:right;color:${colorChange(d.organic.conversions30, d.organic.conversionsYoY30)};font-weight:bold\">${pct(d.organic.conversions30, d.organic.conversionsYoY30)}</td>\n    </tr>\n  </tbody>\n</table>\n` : '';\n\n// ============================================\n// TABLE 3: GOOGLE ADS (WITH YoY)\n// ============================================\nconst googleAdsTable = hasGoogleAdsData ? `\n<h3 style=\"margin:25px 0 10px; color: #495057; border-bottom: 2px solid #dc3545; padding-bottom: 8px;\">💰 Google Ads</h3>\n<table style=\"width:100%;border-collapse:collapse;margin-bottom:25px;background:#fff\">\n  <thead>\n    <tr style=\"background:#f8f9fa\">\n      <th style=\"padding:12px;text-align:left;border-bottom:2px solid #dee2e6\">Metric</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">7-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">30-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">WoW</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">MoM</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Spend</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">$${d.googleAds.spend7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">$${d.googleAds.spend30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.googleAds.spendPrev7, d.googleAds.spend7)}\">${pct(d.googleAds.spend7, d.googleAds.spendPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.googleAds.spendPrev30, d.googleAds.spend30)}\">${pct(d.googleAds.spend30, d.googleAds.spendPrev30)}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Clicks</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.googleAds.clicks7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.googleAds.clicks30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">CTR</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.googleAds.ctr7 || 0}%</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.googleAds.ctr30 || 0}%</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee;font-weight:bold\">Conversions</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#dc3545\">${Math.round(d.googleAds.conversions7 || 0)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#dc3545\">${Math.round(d.googleAds.conversions30 || 0)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.googleAds.conversions7, d.googleAds.conversionsPrev7)};font-weight:bold\">${pct(d.googleAds.conversions7, d.googleAds.conversionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.googleAds.conversions30, d.googleAds.conversionsPrev30)};font-weight:bold\">${pct(d.googleAds.conversions30, d.googleAds.conversionsPrev30)}</td>\n    </tr>\n    <tr style=\"background:#fff3cd\">\n      <td style=\"padding:12px;font-weight:bold\">Cost Per Lead (CPL)</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;font-size:16px\">$${d.googleAds.cpl7 || 'N/A'}</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;font-size:16px\">$${d.googleAds.cpl30 || 'N/A'}</td>\n      <td style=\"padding:12px;text-align:right\"></td>\n      <td style=\"padding:12px;text-align:right\"></td>\n    </tr>\n  </tbody>\n</table>\n` : '';\n\n// ============================================\n// TABLE 4: LOCAL SERVICES ADS (LSA) - CONDITIONAL\n// ============================================\nconst lsaTable = hasLsaData ? `\n<h3 style=\"margin:25px 0 10px; color: #495057; border-bottom: 2px solid #ff6b35; padding-bottom: 8px;\">🎯 Local Services Ads (LSA)</h3>\n<table style=\"width:100%;border-collapse:collapse;margin-bottom:25px;background:#fff\">\n  <thead>\n    <tr style=\"background:#f8f9fa\">\n      <th style=\"padding:12px;text-align:left;border-bottom:2px solid #dee2e6\">Metric</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">7-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">30-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">WoW</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">MoM</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Spend</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">$${d.lsa.spend7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">$${d.lsa.spend30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.lsa.spendPrev7, d.lsa.spend7)}\">${pct(d.lsa.spend7, d.lsa.spendPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.lsa.spendPrev30, d.lsa.spend30)}\">${pct(d.lsa.spend30, d.lsa.spendPrev30)}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Clicks</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.lsa.clicks7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.lsa.clicks30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">CTR</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.lsa.ctr7 || 0}%</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.lsa.ctr30 || 0}%</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee;font-weight:bold\">Conversions</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#ff6b35\">${Math.round(d.lsa.conversions7 || 0)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#ff6b35\">${Math.round(d.lsa.conversions30 || 0)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.lsa.conversions7, d.lsa.conversionsPrev7)};font-weight:bold\">${pct(d.lsa.conversions7, d.lsa.conversionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.lsa.conversions30, d.lsa.conversionsPrev30)};font-weight:bold\">${pct(d.lsa.conversions30, d.lsa.conversionsPrev30)}</td>\n    </tr>\n    <tr style=\"background:#ffe5d9\">\n      <td style=\"padding:12px;font-weight:bold\">Cost Per Lead (CPL)</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;font-size:16px\">$${d.lsa.cpl7 || 'N/A'}</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;font-size:16px\">$${d.lsa.cpl30 || 'N/A'}</td>\n      <td style=\"padding:12px;text-align:right\"></td>\n      <td style=\"padding:12px;text-align:right\"></td>\n    </tr>\n  </tbody>\n</table>\n` : '';\n\n// ============================================\n// TABLE 5: PAID SOCIAL (WITH YoY) - CONDITIONAL\n// ============================================\nconst paidSocialTable = hasPaidSocialData ? `\n<h3 style=\"margin:25px 0 10px; color: #495057; border-bottom: 2px solid #6f42c1; padding-bottom: 8px;\">📱 Paid Social</h3>\n<table style=\"width:100%;border-collapse:collapse;margin-bottom:25px;background:#fff\">\n  <thead>\n    <tr style=\"background:#f8f9fa\">\n      <th style=\"padding:12px;text-align:left;border-bottom:2px solid #dee2e6\">Metric</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">7-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">30-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">WoW</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">MoM</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">YoY</th>\n    </tr>\n  </thead>\n  <tbody>\n    ${hasData(d.paidSocial, 'spend7', 'spend30') ? `\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Spend</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">$${d.paidSocial.spend7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold\">$${d.paidSocial.spend30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">-</td>\n    </tr>\n    ` : ''}\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Sessions</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.paidSocial.sessions7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.paidSocial.sessions30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.paidSocial.sessions7, d.paidSocial.sessionsPrev7)}\">${pct(d.paidSocial.sessions7, d.paidSocial.sessionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.paidSocial.sessions30, d.paidSocial.sessionsPrev30)}\">${pct(d.paidSocial.sessions30, d.paidSocial.sessionsPrev30)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.paidSocial.sessions30, d.paidSocial.sessionsYoY30)}\">${pct(d.paidSocial.sessions30, d.paidSocial.sessionsYoY30)}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee;font-weight:bold\">Conversions</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#6f42c1\">${d.paidSocial.conversions7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;font-weight:bold;color:#6f42c1\">${d.paidSocial.conversions30 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.paidSocial.conversions7, d.paidSocial.conversionsPrev7)};font-weight:bold\">${pct(d.paidSocial.conversions7, d.paidSocial.conversionsPrev7)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.paidSocial.conversions30, d.paidSocial.conversionsPrev30)};font-weight:bold\">${pct(d.paidSocial.conversions30, d.paidSocial.conversionsPrev30)}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:${colorChange(d.paidSocial.conversions30, d.paidSocial.conversionsYoY30)};font-weight:bold\">${pct(d.paidSocial.conversions30, d.paidSocial.conversionsYoY30)}</td>\n    </tr>\n    ${hasData(d.paidSocial, 'cpl7', 'cpl30') ? `\n    <tr style=\"background:#f3e5f5\">\n      <td style=\"padding:12px;font-weight:bold\">Cost Per Lead (CPL)</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;font-size:16px\">$${d.paidSocial.cpl7 || 'N/A'}</td>\n      <td style=\"padding:12px;text-align:right;font-weight:bold;font-size:16px\">$${d.paidSocial.cpl30 || 'N/A'}</td>\n      <td style=\"padding:12px;text-align:right\"></td>\n      <td style=\"padding:12px;text-align:right\"></td>\n      <td style=\"padding:12px;text-align:right\"></td>\n    </tr>\n    ` : ''}\n  </tbody>\n</table>\n${!hasData(d.paidSocial, 'spend7', 'spend30') ? `\n<p style=\"font-size:12px;color:#6c757d;margin-top:-15px;margin-bottom:25px\">\n  <em>Note: Paid social spend tracking coming soon. Currently showing traffic and conversion data only.</em>\n</p>\n` : ''}\n` : '';\n\n// ============================================\n// CALLS SECTION - CONDITIONAL\n// ============================================\nconst missedCallRate7 = d.calls?.calls7 > 0 ? ((d.calls.missedCalls7 / d.calls.calls7) * 100).toFixed(1) : '0.0';\nconst missedCallRate30 = d.calls?.calls30 > 0 ? ((d.calls.missedCalls30 / d.calls.calls30) * 100).toFixed(1) : '0.0';\n\nconst callsSection = hasCallsData ? `\n<h3 style=\"margin:25px 0 10px; color: #495057; border-bottom: 2px solid #17a2b8; padding-bottom: 8px;\">📞 Call Performance</h3>\n<table style=\"width:100%;border-collapse:collapse;margin-bottom:25px;background:#fff\">\n  <thead>\n    <tr style=\"background:#f8f9fa\">\n      <th style=\"padding:12px;text-align:left;border-bottom:2px solid #dee2e6\">Metric</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">7-Day</th>\n      <th style=\"padding:12px;text-align:right;border-bottom:2px solid #dee2e6\">30-Day</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Total Calls</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.calls.calls7 || 0}</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee\">${d.calls.calls30 || 0}</td>\n    </tr>\n    <tr>\n      <td style=\"padding:12px;border-bottom:1px solid #eee\">Missed Calls</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:#dc3545;font-weight:bold\">${d.calls.missedCalls7 || 0} (${missedCallRate7}%)</td>\n      <td style=\"padding:12px;text-align:right;border-bottom:1px solid #eee;color:#dc3545;font-weight:bold\">${d.calls.missedCalls30 || 0} (${missedCallRate30}%)</td>\n    </tr>\n  </tbody>\n</table>\n<p style=\"font-size:12px;color:#6c757d;margin-top:-15px\">\n  <em>*Leads are measured exclusively via GA4 conversions. Call data is operational only.</em>\n</p>\n` : '';\n\n// ============================================\n// ALERTS - CONDITIONAL\n// ============================================\nconst urgentAlerts = d.hasUrgentAlerts && d.urgentAlerts?.length > 0 ? `\n<div style=\"margin-bottom:20px;padding:15px;background:#fff3cd;border-left:4px solid #ffc107;border-radius:4px\">\n  <h3 style=\"margin-top:0;color:#856404\">⚠️ Urgent Alerts</h3>\n  <ul style=\"margin:0;padding-left:20px\">\n    ${d.urgentAlerts.map(alert => `<li style=\"color:#856404;margin-bottom:8px\">${alert}</li>`).join('')}\n  </ul>\n</div>\n` : '';\n\nconst importantAlerts = d.hasImportantAlerts && d.importantAlerts?.length > 0 ? `\n<div style=\"margin-bottom:20px;padding:15px;background:#d1ecf1;border-left:4px solid #0c5460;border-radius:4px\">\n  <h3 style=\"margin-top:0;color:#0c5460\">ℹ️ Important Alerts</h3>\n  <ul style=\"margin:0;padding-left:20px\">\n    ${d.importantAlerts.map(alert => `<li style=\"color:#0c5460;margin-bottom:8px\">${alert}</li>`).join('')}\n  </ul>\n</div>\n` : '';\n\n// ============================================\n// NARRATIVE & ACTION ITEMS - CONDITIONAL\n// ============================================\nconst narrativeTitles = {\n  weekPulse: '📊 Week Pulse',\n  monthlyTrend: '📈 Monthly Trend',\n  yoyStory: '🎯 Year-over-Year',\n  channelDrivers: '🚀 Channel Performance',\n  googleAdsEfficiency: '💰 Google Ads Efficiency',\n  lsaEfficiency: '🎯 LSA Efficiency',\n  callPerformance: '📞 Call Quality',\n  goalProgress: '🏆 Goal Progress'\n};\n\n// Filter out narrative sections that don't have data\nconst filterNarrativeByAvailableData = (narrative) => {\n  if (!narrative) return {};\n  \n  const filtered = { ...narrative };\n  \n  // Remove LSA efficiency if no LSA data\n  if (!hasLsaData && filtered.lsaEfficiency) {\n    delete filtered.lsaEfficiency;\n  }\n  \n  // Remove Google Ads efficiency if no Google Ads data\n  if (!hasGoogleAdsData && filtered.googleAdsEfficiency) {\n    delete filtered.googleAdsEfficiency;\n  }\n  \n  // Remove call performance if no calls data\n  if (!hasCallsData && filtered.callPerformance) {\n    delete filtered.callPerformance;\n  }\n  \n  return filtered;\n};\n\nconst filteredNarrative = filterNarrativeByAvailableData(a.performanceNarrative);\n\nconst narrative = Object.keys(filteredNarrative).length > 0 \n  ? Object.entries(filteredNarrative)\n    .filter(([key, value]) => value && value.trim() !== '')\n    .map(([key, value]) => `\n      <div style=\"margin-bottom:18px\">\n        <h3 style=\"margin-bottom:8px;color:#495057;font-size:15px\">${narrativeTitles[key] || key}</h3>\n        <p style=\"margin:0;line-height:1.6\">${value}</p>\n      </div>\n    `).join('') \n  : '';\n\n// Filter action items based on available data\nconst filterActionItems = (items) => {\n  if (!items || !Array.isArray(items)) return [];\n  \n  return items.filter(item => {\n    const actionLower = (item.action || '').toLowerCase();\n    const contextLower = (item.context || '').toLowerCase();\n    \n    // Skip LSA-related items if no LSA data\n    if (!hasLsaData && (actionLower.includes('lsa') || contextLower.includes('lsa') || \n        actionLower.includes('local service') || contextLower.includes('local service'))) {\n      return false;\n    }\n    \n    // Skip Google Ads items if no Google Ads data\n    if (!hasGoogleAdsData && (actionLower.includes('google ads') || contextLower.includes('google ads') ||\n        actionLower.includes('ppc') || contextLower.includes('ppc'))) {\n      return false;\n    }\n    \n    // Skip paid social items if no paid social data\n    if (!hasPaidSocialData && (actionLower.includes('paid social') || contextLower.includes('paid social') ||\n        actionLower.includes('facebook') || contextLower.includes('facebook') ||\n        actionLower.includes('instagram') || contextLower.includes('instagram'))) {\n      return false;\n    }\n    \n    // Skip call-related items if no calls data\n    if (!hasCallsData && (actionLower.includes('call') || contextLower.includes('call') ||\n        actionLower.includes('phone') || contextLower.includes('phone'))) {\n      return false;\n    }\n    \n    return true;\n  });\n};\n\nconst filteredActionItems = filterActionItems(a.actionItems);\n\nconst actionItems = filteredActionItems.length > 0 \n  ? filteredActionItems.map(item => {\n    const priorityColors = {\n      'High': '#d9534f',\n      'Medium': '#f0ad4e',\n      'Low': '#5cb85c'\n    };\n    return `\n      <tr>\n        <td style=\"padding:12px;border-bottom:1px solid #eee\">\n          <strong style=\"color:${priorityColors[item.priority] || '#6c757d'}\">${item.priority}</strong> — ${item.action}\n          <br>\n          <small style=\"color:#6c757d\">\n            <strong>Context:</strong> ${item.context}<br>\n            <strong>Owner:</strong> ${item.owner} | <strong>Timeline:</strong> ${item.timeline}<br>\n            <strong>Expected Impact:</strong> ${item.expectedImpact}\n          </small>\n        </td>\n      </tr>\n    `;\n  }).join('')\n  : '<tr><td style=\"padding:12px;color:#6c757d\"><em>No action items for this period.</em></td></tr>';\n\n// Filter talking points based on available data\nconst filterTalkingPoints = (points) => {\n  if (!points || !Array.isArray(points)) return [];\n  \n  return points.filter(point => {\n    const pointLower = point.toLowerCase();\n    \n    if (!hasLsaData && (pointLower.includes('lsa') || pointLower.includes('local service'))) {\n      return false;\n    }\n    if (!hasGoogleAdsData && (pointLower.includes('google ads') || pointLower.includes('ppc'))) {\n      return false;\n    }\n    if (!hasPaidSocialData && (pointLower.includes('paid social') || pointLower.includes('facebook') || pointLower.includes('instagram'))) {\n      return false;\n    }\n    if (!hasCallsData && (pointLower.includes('call') || pointLower.includes('phone'))) {\n      return false;\n    }\n    \n    return true;\n  });\n};\n\nconst filteredTalkingPoints = filterTalkingPoints(a.talkingPoints);\nconst talkingPoints = filteredTalkingPoints.length > 0 \n  ? filteredTalkingPoints.map(point => `<li style=\"margin-bottom:8px\">${point}</li>`).join('')\n  : '<li style=\"color:#6c757d\"><em>No specific talking points for this period.</em></li>';\n\n// ============================================\n// OVERALL HEALTH BADGE\n// ============================================\nconst healthMap = {\n  'Excellent': { color: '#28a745', text: '🟢 Excellent' },\n  'Good': { color: '#28a745', text: '🟢 Good' },\n  'Fair': { color: '#ffc107', text: '🟡 Fair' },\n  'Concerning': { color: '#dc3545', text: '🔴 Concerning' }\n};\nconst health = healthMap[a.overallHealth] || { color: '#ffc107', text: '🟡 Fair' };\n\n// ============================================\n// ACTIVE CHANNELS SUMMARY\n// ============================================\nconst activeChannels = [];\nif (hasOverallData) activeChannels.push('Overall');\nif (hasOrganicData) activeChannels.push('Organic');\nif (hasGoogleAdsData) activeChannels.push('Google Ads');\nif (hasLsaData) activeChannels.push('LSA');\nif (hasPaidSocialData) activeChannels.push('Paid Social');\nif (hasCallsData) activeChannels.push('Calls');\n\nconst channelsSummary = `\n<div style=\"margin-bottom:20px;padding:12px;background:#e8f5e9;border-radius:4px;border:1px solid #c8e6c9\">\n  <p style=\"margin:0;font-size:13px;color:#2e7d32\">\n    <strong>📊 Active Channels in This Report:</strong> ${activeChannels.join(' • ') || 'No active channels detected'}\n  </p>\n</div>\n`;\n\n// ============================================\n// FINAL HTML EMAIL\n// ============================================\nconst emailHtml = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <style>\n    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }\n    @media (max-width: 600px) {\n      h2 { font-size: 20px !important; }\n      h3 { font-size: 16px !important; }\n      td { font-size: 13px !important; padding: 8px !important; }\n    }\n  </style>\n</head>\n<body>\n  <div style=\"max-width:800px;margin:0 auto;padding:20px\">\n    <div style=\"background:#fff;padding:30px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1)\">\n      \n      <!-- Header -->\n      <h2 style=\"color:#007bff;margin:0 0 10px;font-size:26px\">${d.clientName || 'Client'} - Weekly Campaign Report</h2>\n      <p style=\"color:${health.color};font-weight:bold;font-size:18px;margin:0 0 10px\">${health.text}</p>\n      \n      <!-- Active Channels Summary -->\n      ${channelsSummary}\n      \n      <!-- Date Ranges Reference -->\n      <div style=\"margin-bottom:25px;padding:15px;background:#f8f9fa;border-radius:4px;border:1px solid #dee2e6\">\n        <h4 style=\"margin:0 0 12px;color:#495057;font-size:14px\">📅 Report Date Ranges</h4>\n        <div style=\"display:grid;grid-template-columns:1fr 1fr;gap:15px;font-size:13px\">\n          <div>\n            <strong style=\"color:#007bff\">7-Day Period:</strong>\n            <ul style=\"margin:5px 0;padding-left:20px;line-height:1.8\">\n              <li><strong>Current:</strong> ${d.date7Start || 'N/A'} to ${d.date7End || 'N/A'}</li>\n              <li><strong>Previous Week:</strong> ${d.datePrev7Start || 'N/A'} to ${d.datePrev7End || 'N/A'}</li>\n              <li><strong>Year Ago:</strong> ${d.dateYoY7Start || 'N/A'} to ${d.dateYoY7End || 'N/A'}</li>\n            </ul>\n          </div>\n          <div>\n            <strong style=\"color:#28a745\">30-Day Period:</strong>\n            <ul style=\"margin:5px 0;padding-left:20px;line-height:1.8\">\n              <li><strong>Current:</strong> ${d.date30Start || 'N/A'} to ${d.date30End || 'N/A'}</li>\n              <li><strong>Previous Month:</strong> ${d.datePrev30Start || 'N/A'} to ${d.datePrev30End || 'N/A'}</li>\n              <li><strong>Year Ago:</strong> ${d.dateYoY30Start || 'N/A'} to ${d.dateYoY30End || 'N/A'}</li>\n            </ul>\n          </div>\n        </div>\n      </div>\n      \n      <!-- Alerts -->\n      ${urgentAlerts}\n      ${importantAlerts}\n      \n      <!-- Executive Summary -->\n      <div style=\"margin-bottom:25px;padding:18px;background:#e7f3ff;border-left:4px solid #007bff;border-radius:4px\">\n        <h3 style=\"margin-top:0;color:#007bff\">📋 Executive Summary</h3>\n        <p style=\"margin:0;line-height:1.6\">${a.executiveSummary || 'No executive summary available.'}</p>\n      </div>\n      \n      <!-- TABLES - Only render if data exists -->\n      ${overallTable}\n      ${organicTable}\n      ${googleAdsTable}\n      ${lsaTable}\n      ${paidSocialTable}\n      ${callsSection}\n      \n      <!-- Performance Narrative - Only if there's content -->\n      ${narrative ? `\n      <div style=\"margin-top:30px;padding:20px;background:#f8f9fa;border-radius:4px\">\n        <h3 style=\"margin-top:0;color:#495057\">📝 Performance Insights</h3>\n        ${narrative}\n      </div>\n      ` : ''}\n      \n      <!-- Action Items -->\n      <h3 style=\"margin:30px 0 12px\">✅ Action Items</h3>\n      <table style=\"width:100%;border-collapse:collapse;margin-bottom:25px\">\n        ${actionItems}\n      </table>\n      \n      <!-- Talking Points -->\n      <h3 style=\"margin:30px 0 12px\">💬 Key Talking Points</h3>\n      <ul style=\"margin:0 0 25px;padding-left:20px;line-height:1.8\">\n        ${talkingPoints}\n      </ul>\n      \n      <!-- Footer -->\n      <p style=\"margin-top:30px;padding-top:20px;border-top:1px solid #ddd;font-size:12px;color:#888\">\n        📅 Report Period: ${d.dateRange || new Date().toLocaleDateString()}<br>\n        📧 Questions? Reply to this email or contact your account manager.\n      </p>\n    </div>\n  </div>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    emailHtml: emailHtml,\n    emailSubject: `${d.clientName || 'Client'} - Weekly Campaign Report - ${d.dateRange || new Date().toLocaleDateString()}`,\n    toEmail: d.amEmail || 'team@company.com',\n    clientName: d.clientName || 'Client',\n    // Include metadata about what's in the report\n    reportMetadata: {\n      hasOverallData,\n      hasOrganicData,\n      hasGoogleAdsData,\n      hasLsaData,\n      hasPaidSocialData,\n      hasCallsData,\n      activeChannels\n    }\n  }\n}];"
+      },
+      "id": "86cc8fd8-b2e1-4c98-829b-ac792c978ce9",
+      "name": "Generate Email HTML with Metrics Table1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6144,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst m = d.alertMetrics;\nconst s = d.alertSuppression;\nlet urgentAlerts = [];\nif (!s.suppressAll) {\n  if (m.traffic7Pct <= -30 && m.traffic7YoYPct <= -20) urgentAlerts.push(\"Severe traffic decline vs last week and YoY\");\n  if (m.calls7Pct <= -35 && !s.isHolidayWindow) urgentAlerts.push(\"Call volume dropped over 35% week-over-week\");\n  if (Number(d.conversions7) === 0 && Number(d.conversionsPrev7) > 0) urgentAlerts.push(\"Zero conversions this week after prior activity\");\n  if (m.spendPctOfTarget !== null) {\n    if (m.spendPctOfTarget < 50) urgentAlerts.push(\"Ad spend pacing below 50% of target\");\n    if (m.spendPctOfTarget > 120) urgentAlerts.push(\"Ad spend pacing above 120% of target\");\n  }\n  if (m.cpcPct !== null && m.cpcPct >= 25) urgentAlerts.push(\"CPC increased over 25% week-over-week\");\n}\nreturn [{json: {...d,urgentAlerts,hasUrgentAlerts: urgentAlerts.length > 0}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5008,
+        2416
+      ],
+      "id": "5eeb1cfe-d3c3-4817-829e-ff5025999c3f",
+      "name": "Evaluate 7-Day Alerts (Urgent)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst m = d.alertMetrics;\nconst s = d.alertSuppression;\nlet importantAlerts = [];\nif (!s.suppressAll) {\n  if (m.traffic30Pct <= -15 && m.traffic30YoYPct <= 0) importantAlerts.push(\"30-day traffic decline with weak YoY support\");\n  if (m.calls30Pct <= -20) importantAlerts.push(\"Call volume down over 20% month-over-month\");\n  if (m.costPerConvPct !== null && m.costPerConvPct >= 25) importantAlerts.push(\"Cost per conversion increased over 25%\");\n  if (Number(d.organicPrev30) > 0 && Number(d.organic30) <= Number(d.organicPrev30) * 0.8 && Number(d.organicYoY30) <= Number(d.organicPrev30)) importantAlerts.push(\"Organic traffic declining with negative YoY trend\");\n}\nreturn [{json: {...d,importantAlerts,hasImportantAlerts: importantAlerts.length > 0}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5264,
+        2400
+      ],
+      "id": "e66c8678-81a9-428d-89d8-0e092facfa82",
+      "name": "Evaluate 30-Day Alerts (Important)"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "4bb038da-a59a-48f8-8c5c-bd0eba060291",
+      "name": "Wait 2s19",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4656,
+        2624
+      ],
+      "webhookId": "bf1d7b8e-7bf4-469f-9b5f-6318ace21816"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "367a26c5-ab52-4fea-a303-18f302c76fd1",
+      "name": "Wait 2s21",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4896,
+        2624
+      ],
+      "webhookId": "bf1d7b8e-7bf4-469f-9b5f-6318ace21816"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "a7d6a8db-a219-4ceb-b79e-6c2865f47d8e",
+      "name": "Wait 2s22",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5136,
+        2624
+      ],
+      "webhookId": "bf1d7b8e-7bf4-469f-9b5f-6318ace21816"
+    },
+    {
+      "parameters": {
+        "jsCode": "const clientName = $input.first().json.Name;\nconst leadGoal = $input.first().json.LeadGoal;\nconst amEmail = $input.first().json.AmEmail;\nconst inDustry = $input.first().json.Industry\nreturn $input.all().map(item => ({ json: { ...item.json, Name: clientName, LeadGoal: leadGoal, AmEmail: amEmail, Industry: inDustry }}));\n\n"
+      },
+      "name": "Attach Name/LeadGoal/AM EMAIL1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2992,
+        2176
+      ],
+      "id": "f7724c84-0987-4448-a388-d6d13e047b6e"
+    },
+    {
+      "parameters": {},
+      "name": "Merge GA4 7 D and 30 D1",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [
+        3424,
+        2320
+      ],
+      "id": "e0ac1d4e-6b1e-4a24-9473-499f0a52955c"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.toEmail }}",
+        "subject": "={{ $json.emailSubject }}",
+        "message": "={{ $json.emailHtml }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6352,
+        2560
+      ],
+      "id": "cf3a219b-f0ef-4260-8a70-17b2f79a1138",
+      "name": "Send a message",
+      "webhookId": "6a8f12f4-d534-4176-96b7-39ef0e9d7411",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ZjdUDnz2pYszf6tU",
+          "name": "support@elevatedaudience.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst today = new Date();\nconst currentDay = today.getDay();\nconst monday = new Date(today);\nmonday.setDate(today.getDate() - currentDay + 1);\n\nconst date7End = new Date(monday);\ndate7End.setDate(date7End.getDate() - 1);\nconst date7Start = new Date(date7End);\ndate7Start.setDate(date7Start.getDate() - 6);\n\nconst datePrev7End = new Date(date7Start);\ndatePrev7End.setDate(datePrev7End.getDate() - 1);\nconst datePrev7Start = new Date(datePrev7End);\ndatePrev7Start.setDate(datePrev7Start.getDate() - 6);\n\nconst dateYoY7Start = new Date(date7Start);\ndateYoY7Start.setFullYear(dateYoY7Start.getFullYear() - 1);\nconst dateYoY7End = new Date(date7End);\ndateYoY7End.setFullYear(dateYoY7End.getFullYear() - 1);\n\nconst date30End = new Date(date7End);\nconst date30Start = new Date(date30End);\ndate30Start.setDate(date30Start.getDate() - 29);\n\nconst datePrev30End = new Date(date30Start);\ndatePrev30End.setDate(datePrev30End.getDate() - 1);\nconst datePrev30Start = new Date(datePrev30End);\ndatePrev30Start.setDate(datePrev30Start.getDate() - 29);\n\nconst dateYoY30Start = new Date(date30Start);\ndateYoY30Start.setFullYear(dateYoY30Start.getFullYear() - 1);\nconst dateYoY30End = new Date(date30End);\ndateYoY30End.setFullYear(dateYoY30End.getFullYear() - 1);\n\nconst formatDate = (date) => date.toISOString().split('T')[0];\n\nreturn items.map(item => ({\n  json: {\n    ...item.json,\n    Name: item.json.Name,\n    LeadGoal: item.json.LeadGoal,\n    date7Start: formatDate(date7Start),\n    date7End: formatDate(date7End),\n    datePrev7Start: formatDate(datePrev7Start),\n    datePrev7End: formatDate(datePrev7End),\n    dateYoY7Start: formatDate(dateYoY7Start),\n    dateYoY7End: formatDate(dateYoY7End),\n    date30Start: formatDate(date30Start),\n    date30End: formatDate(date30End),\n    datePrev30Start: formatDate(datePrev30Start),\n    datePrev30End: formatDate(datePrev30End),\n    dateYoY30Start: formatDate(dateYoY30Start),\n    dateYoY30End: formatDate(dateYoY30End),\n    dateRange: `${formatDate(date30Start)} to ${formatDate(date30End)}`\n  }\n}));"
+      },
+      "name": "Calculate Date Ranges",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        2640
+      ],
+      "id": "a2591f06-75a2-4228-a49e-df76fd05d0dd"
+    },
+    {
+      "parameters": {},
+      "name": "Rate Limit Between Client1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1424,
+        2640
+      ],
+      "id": "f8074b29-39cd-4c49-aae0-119d65320e43",
+      "webhookId": "3aafe899-890f-4020-a332-e55e3544b488"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1eCP6KKeY_gqT7ojW-8IE0XPuyyJqsHVtaKalXWXrry0",
+          "mode": "list",
+          "cachedResultName": "Weekly Campaign Report Account Manager",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1eCP6KKeY_gqT7ojW-8IE0XPuyyJqsHVtaKalXWXrry0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2005537897,
+          "mode": "list",
+          "cachedResultName": "Fuller HVAC",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1eCP6KKeY_gqT7ojW-8IE0XPuyyJqsHVtaKalXWXrry0/edit#gid=2005537897"
+        },
+        "options": {}
+      },
+      "name": "Fuller Services",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1200,
+        2640
+      ],
+      "id": "d6d1cb2b-6d30-49b0-b438-0545b90d1fa4",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jhAPSCmuBDbvraEG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://analyticsdata.googleapis.com/v1beta/properties/{{ $json['GA4 Property ID'] }}:runReport",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "dateRanges",
+              "value": "={{[{\"startDate\": $json.date30Start, \"endDate\": $json.date30End},{\"startDate\": $json.datePrev30Start, \"endDate\": $json.datePrev30End},{\"startDate\": $json.dateYoY30Start, \"endDate\": $json.dateYoY30End}]}}"
+            },
+            {
+              "name": "metrics",
+              "value": "={{[{\"name\":\"sessions\"},{\"name\":\"totalUsers\"},{\"name\":\"conversions\"}]}}"
+            },
+            {
+              "name": "dimensions",
+              "value": "={{[{name:\"sessionSource\"},{name:\"sessionMedium\"}]}}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Get GA4 Data - 30 Day",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2592,
+        2336
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "id": "5a947967-0c84-4d74-adc1-bb6c038c7317",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "jeJVyIzix5WAWwOB",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://analyticsdata.googleapis.com/v1beta/properties/{{$json[\"GA4 Property ID\"]}}:runReport",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "dateRanges",
+              "value": "={{[{\"startDate\": $json.date7Start, \"endDate\": $json.date7End},{\"startDate\": $json.datePrev7Start, \"endDate\": $json.datePrev7End},{\"startDate\": $json.dateYoY7Start, \"endDate\": $json.dateYoY7End}]}}"
+            },
+            {
+              "name": "metrics",
+              "value": "={{[{\"name\":\"sessions\"},{\"name\":\"totalUsers\"},{\"name\":\"conversions\"}]}}"
+            },
+            {
+              "name": "dimensions",
+              "value": "={{[{name:\"sessionSource\"},{name:\"sessionMedium\"}]}}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Get GA4 Data - 7 Day",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2592,
+        2160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "id": "6bb29edf-0f68-40f6-bbf1-13ecc0cc9c42",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "jeJVyIzix5WAWwOB",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "name": "Merge ",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [
+        3456,
+        2704
+      ],
+      "id": "9735c24f-1b51-494b-a66f-3bc41bfef1fb"
+    },
+    {
+      "parameters": {},
+      "name": "Merge GA4 AND Gads1",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [
+        3888,
+        2624
+      ],
+      "id": "19ef7126-33f2-40cd-90ca-2b0f55595ca1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 10 * * 1"
+            }
+          ]
+        }
+      },
+      "name": "Schedule Every Monday 10AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        992,
+        2640
+      ],
+      "id": "6b7317cd-5713-46cc-9af7-97937311af3f"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Analyze with Claude - HVAC Report": {
+      "main": [
+        [
+          {
+            "node": "Merge Claude Analysis with Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Claude Analysis with Data": {
+      "main": [
+        [
+          {
+            "node": "Has Urgent Alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Urgent Alerts?": {
+      "main": [
+        [
+          {
+            "node": "Generate Email HTML with Metrics Table1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Email HTML with Metrics Table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process & Structure Data": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Alert Metrics": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s19",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Suppression Rules": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s21",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s14": {
+      "main": [
+        [
+          {
+            "node": "Process & Structure Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s15": {
+      "main": [
+        [
+          {
+            "node": "Compute Alert Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Campaign Metrics1": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s20",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Ads Periods1": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Periods5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Period Metadata1": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Periods5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s20": {
+      "main": [
+        [
+          {
+            "node": "Attach Period Metadata1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Through Periods5": {
+      "main": [
+        [
+          {
+            "node": "Filtered-Aggregate Google Ads Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FILTERED-Aggregate LSA Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Campaign Metrics1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtered-Aggregate Google Ads Data": {
+      "main": [
+        [
+          {
+            "node": "Merge ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FILTERED-Aggregate LSA Data": {
+      "main": [
+        [
+          {
+            "node": "Merge ",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Check for Items1": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Email HTML with Metrics Table1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate 7-Day Alerts (Urgent)": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s22",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate 30-Day Alerts (Important)": {
+      "main": [
+        [
+          {
+            "node": "Analyze with Claude - HVAC Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s19": {
+      "main": [
+        [
+          {
+            "node": "Apply Suppression Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s21": {
+      "main": [
+        [
+          {
+            "node": "Evaluate 7-Day Alerts (Urgent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s22": {
+      "main": [
+        [
+          {
+            "node": "Evaluate 30-Day Alerts (Important)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Name/LeadGoal/AM EMAIL1": {
+      "main": [
+        [
+          {
+            "node": "Merge GA4 7 D and 30 D1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge GA4 7 D and 30 D1": {
+      "main": [
+        [
+          {
+            "node": "Merge GA4 AND Gads1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Date Ranges": {
+      "main": [
+        [
+          {
+            "node": "Get GA4 Data - 7 Day",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get GA4 Data - 30 Day",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Ads Periods1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit Between Client1": {
+      "main": [
+        [
+          {
+            "node": "Calculate Date Ranges",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fuller Services": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Between Client1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get GA4 Data - 7 Day": {
+      "main": [
+        [
+          {
+            "node": "Attach Name/LeadGoal/AM EMAIL1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get GA4 Data - 30 Day": {
+      "main": [
+        [
+          {
+            "node": "Merge GA4 7 D and 30 D1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge ": {
+      "main": [
+        [
+          {
+            "node": "Merge GA4 AND Gads1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge GA4 AND Gads1": {
+      "main": [
+        [
+          {
+            "node": "Check for Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Every Monday 10AM": {
+      "main": [
+        [
+          {
+            "node": "Fuller Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "4643ebce-5cfb-42f8-bb0f-eb88f980611a",
+  "meta": {
+    "instanceId": "dfa6402a2136a29bfe31bd0ae6fd9743859800b7dbfd16eda82e778a22cb7ad8"
+  },
+  "id": "9878Rqtyr47U5DZi",
+  "tags": []
+}
