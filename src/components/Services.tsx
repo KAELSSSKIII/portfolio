@@ -1,181 +1,50 @@
-import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import {
-  Robot,
-  Lightning,
-  ChartLineUp,
-  Code,
-  PuzzlePiece,
-  Lock,
-  Clock,
-  Headset
-} from 'phosphor-react';
+import { FlowArrow, PlugsConnected, Browser, Check } from 'phosphor-react';
 
-gsap.registerPlugin(ScrollTrigger);
+const mono = "font-['JetBrains_Mono',monospace]";
 
-const Services = () => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
-  const servicesRef = useRef<HTMLDivElement>(null);
+const services = [
+  { Icon: FlowArrow, title: 'Automation & AI workflows', desc: 'Replace repetitive tasks with workflows that run on their own, with AI where it actually helps.', items: ['Lead capture & enrichment', 'AI content & document handling', 'Task, file & data-entry automation'], tools: 'n8n · Make.com · Zapier · OpenAI' },
+  { Icon: PlugsConnected, title: 'CRM & ads integrations', desc: 'Connect your CRM, call tracking and ad platforms so every dollar is attributed correctly.', items: ['ServiceTitan ↔ WhatConverts sync', 'Google Ads & LSA reporting', 'Automated weekly client reports'], tools: 'ServiceTitan · CallRail · Google Ads' },
+  { Icon: Browser, title: 'Websites & web apps', desc: 'Fast, conversion-focused landing pages and apps for service businesses and brands.', items: ['Landing pages that convert', 'Booking & reservation systems', 'Web apps on Supabase'], tools: 'React · Supabase · Lovable' },
+];
 
-  useEffect(() => {
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: 'top 80%',
-        end: 'bottom 20%',
-        toggleActions: 'play none none reverse'
-      }
-    });
+const steps = [
+  { n: '01', title: 'Free automation audit', text: "We map where your team loses hours every week and what's worth automating first." },
+  { n: '02', title: 'Build in 1–2 weeks', text: 'Most automations are deployed within one to two weeks, tested on your real data.' },
+  { n: '03', title: 'Support & improve', text: 'I monitor, maintain and extend what we ship so it keeps performing.' },
+];
 
-    tl.fromTo(titleRef.current,
-      { opacity: 0, y: 50, filter: 'blur(10px)' },
-      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power2.out' }
-    )
-      .fromTo(servicesRef.current?.children || [],
-        { opacity: 0, y: 30, scale: 0.9 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.8,
-          stagger: 0.15,
-          ease: 'power2.out'
-        }, '-=0.5'
-      );
-
-    return () => {
-      tl.kill();
-    };
-  }, []);
-
-  const services = [
-    {
-      icon: Robot,
-      title: 'AI-Powered Automation',
-      description: 'Intelligent automation systems that learn and adapt to your business processes, reducing manual work by up to 90%.',
-      features: ['Custom AI workflows', 'Machine learning integration', 'Predictive analytics'],
-      popular: true
-    },
-    {
-      icon: Lightning,
-      title: 'No-Code Solutions',
-      description: 'Rapid deployment of automation solutions without complex coding. Get your automation up and running in days, not months.',
-      features: ['Visual workflow builder', 'Pre-built templates', 'Quick deployment'],
-      popular: true
-    },
-    {
-      icon: ChartLineUp,
-      title: 'Process Optimization',
-      description: 'Analyze and optimize your existing workflows to eliminate bottlenecks and increase efficiency across your organization.',
-      features: ['Process analysis', 'Efficiency audits', 'Performance metrics']
-    },
-    {
-      icon: Code,
-      title: 'Custom Development',
-      description: 'Tailored web applications and landing pages built with modern technologies for maximum performance and scalability.',
-      features: ['React & TypeScript', 'Modern frameworks', 'Responsive design']
-    },
-    {
-      icon: PuzzlePiece,
-      title: 'System Integration',
-      description: 'Seamlessly connect your existing tools and platforms to create unified workflows that work across all your systems.',
-      features: ['API integration', 'Multi-platform sync', 'Real-time data flow']
-    },
-    {
-      icon: Lock,
-      title: 'Secure & Reliable',
-      description: 'Enterprise-grade security and 99.9% uptime guarantee. Your data and workflows are protected with the highest standards.',
-      features: ['Data encryption', 'Backup systems', '24/7 monitoring']
-    },
-    {
-      icon: Clock,
-      title: 'Fast Turnaround',
-      description: 'Quick project delivery without compromising quality. Most automations are deployed within 1-2 weeks.',
-      features: ['Rapid prototyping', 'Agile methodology', 'Quick iterations']
-    },
-    {
-      icon: Headset,
-      title: 'Ongoing Support',
-      description: 'Comprehensive support and maintenance to ensure your automations continue to perform optimally over time.',
-      features: ['24/7 support', 'Regular updates', 'Performance monitoring']
-    }
-  ];
-
-  return (
-    <section id="services" ref={sectionRef} className="py-20 lg:py-32 bg-gradient-to-b from-background to-background/50">
-      <div className="container mx-auto px-6">
-        <div ref={titleRef} className="text-center mb-16">
-          <h2 className="text-4xl lg:text-6xl font-extralight mb-6">
-            My <span className="gradient-text">Services</span>
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Comprehensive automation solutions designed to transform your business operations
-            and drive measurable results.
-          </p>
-        </div>
-
-        <div ref={servicesRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-          {services.map((service, index) => {
-            const Icon = service.icon;
-            return (
-              <div
-                key={index}
-                className={`glass-card p-6 rounded-2xl hover:scale-105 transition-all duration-500 group cursor-pointer relative ${service.popular ? 'border-primary/50 shadow-neon' : ''}`}
-              >
-                {service.popular && (
-                  <div className="absolute -top-3 right-4 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full shadow-lg">
-                    POPULAR
-                  </div>
-                )}
-                <div className="mb-4">
-                  <div className="p-3 glass-card rounded-xl inline-block mb-4 group-hover:bg-primary/20 transition-colors">
-                    <Icon size={28} className="text-primary" />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-3 text-foreground">
-                    {service.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-                    {service.description}
-                  </p>
-                </div>
-
-                <ul className="space-y-2">
-                  {service.features.map((feature, featureIndex) => (
-                    <li key={featureIndex} className="flex items-center text-xs text-muted-foreground">
-                      <span className="w-1.5 h-1.5 bg-primary rounded-full mr-2"></span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* CTA Section */}
-        <div className="mt-16 text-center">
-          <div className="glass-card p-8 rounded-2xl max-w-3xl mx-auto">
-            <h3 className="text-2xl lg:text-3xl font-light mb-4">
-              Ready to <span className="gradient-text">Transform</span> Your Business?
-            </h3>
-            <p className="text-muted-foreground mb-6 max-w-xl mx-auto">
-              Stop wasting time on repetitive tasks. Let's identify where you can save 20+ hours a week.
-              Claim your free automation audit today.
-            </p>
-            <button
-              onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
-              className="btn-neon inline-flex items-center gap-2"
-            >
-              Get Your Free Audit
-            </button>
+const Services = () => (
+  <section id="services" className="py-20 md:py-32 bg-[hsl(225,60%,3.5%)] border-y border-[hsl(225,35%,10%)]">
+    <div className="max-w-[1200px] mx-auto px-6">
+      <div className={`${mono} text-xs tracking-[0.1em] uppercase text-[hsl(217,91%,68%)] mb-3.5`}>Services</div>
+      <h2 className="text-[32px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.1] max-w-[720px] mb-12">Three ways I can help your business.</h2>
+      <div className="grid md:grid-cols-3 gap-5 mb-16">
+        {services.map(({ Icon, title, desc, items, tools }) => (
+          <div key={title} className="p-7 rounded-[20px] border border-[hsl(225,35%,14%)] bg-[hsl(225,45%,5.5%)] flex flex-col gap-4">
+            <span className="w-11 h-11 rounded-xl grid place-items-center bg-[hsla(217,91%,60%,0.12)] text-[hsl(217,91%,72%)]"><Icon size={22} /></span>
+            <h3 className="text-xl font-semibold tracking-[-0.02em]">{title}</h3>
+            <p className="text-[15px] leading-relaxed text-[hsl(215,20.2%,66%)]">{desc}</p>
+            <div className="flex flex-col gap-2.5 pt-4 border-t border-[hsl(225,35%,12%)]">
+              {items.map((i) => (
+                <div key={i} className="flex gap-2.5 items-center text-sm text-[hsl(215,20.2%,78%)]"><Check size={13} weight="bold" className="text-[hsl(217,91%,68%)]" />{i}</div>
+              ))}
+            </div>
+            <div className={`${mono} mt-auto pt-2 text-[11.5px] text-[hsl(215,16%,52%)]`}>{tools}</div>
           </div>
-        </div>
+        ))}
       </div>
-    </section>
-  );
-};
+      <div className="grid md:grid-cols-3 rounded-[20px] border border-[hsl(225,35%,14%)] overflow-hidden">
+        {steps.map((s, i) => (
+          <div key={s.n} className={`p-7 ${i < 2 ? 'border-b md:border-b-0 md:border-r border-[hsl(225,35%,12%)]' : ''}`}>
+            <div className={`${mono} text-xs text-[hsl(217,91%,68%)] mb-3`}>{s.n}</div>
+            <div className="text-[17px] font-semibold mb-2">{s.title}</div>
+            <p className="text-sm leading-relaxed text-[hsl(215,20.2%,62%)]">{s.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
 
 export default Services;
-

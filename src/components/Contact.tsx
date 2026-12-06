@@ -1,309 +1,98 @@
-import { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { 
-  GithubLogo, 
-  LinkedinLogo, 
-  EnvelopeSimple, 
-  PaperPlaneTilt,
-  MapPin,
-  Phone,
-  Globe,
-  Briefcase
-} from 'phosphor-react';
+import { EnvelopeSimple, Briefcase, ArrowUpRight, PaperPlaneTilt, Check } from 'phosphor-react';
 
-gsap.registerPlugin(ScrollTrigger);
+const mono = "font-['JetBrains_Mono',monospace]";
+const input = 'px-3.5 py-[13px] rounded-[10px] bg-[hsl(225,45%,7.5%)] border border-[hsl(225,35%,16%)] text-foreground text-[15px] font-normal outline-none focus:border-[hsl(217,91%,60%)] placeholder:text-[hsl(215,16%,47%)]';
+const label = 'flex flex-col gap-2 text-[13px] font-medium text-[hsl(215,20.2%,75%)]';
+const NEEDS = ['Automation', 'CRM / ads integration', 'Website or app', 'Not sure yet'];
 
 const Contact = () => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLDivElement>(null);
-  const infoRef = useRef<HTMLDivElement>(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: ''
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [needs, setNeeds] = useState<string[]>([]);
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: sectionRef.current,
-        start: 'top 80%',
-        end: 'bottom 20%',
-        toggleActions: 'play none none reverse'
-      }
-    });
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+  const toggle = (n: string) => setNeeds(needs.includes(n) ? needs.filter((x) => x !== n) : [...needs, n]);
 
-    tl.fromTo(titleRef.current,
-      { opacity: 0, y: 50, filter: 'blur(10px)' },
-      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power2.out' }
-    )
-    .fromTo(formRef.current,
-      { opacity: 0, x: -50 },
-      { opacity: 1, x: 0, duration: 0.8, ease: 'power2.out' }, '-=0.5'
-    )
-    .fromTo(infoRef.current,
-      { opacity: 0, x: 50 },
-      { opacity: 1, x: 0, duration: 0.8, ease: 'power2.out' }, '-=0.6'
-    );
-
-    return () => {
-      tl.kill();
-    };
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setSubmitStatus('idle');
-
-    try {
-      const { data, error } = await supabase.functions.invoke('send-contact-email', {
-        body: formData
-      });
-
-      if (error) {
-        console.error('Error sending message:', error);
-        setSubmitStatus('error');
-      } else {
-        console.log('Message sent successfully:', data);
-        setSubmitStatus('success');
-        
-        // Reset form
-        setFormData({ name: '', email: '', message: '' });
-        
-        // Add success animation
-        gsap.to(formRef.current, {
-          scale: 0.98,
-          duration: 0.1,
-          yoyo: true,
-          repeat: 1,
-          ease: 'power2.inOut'
-        });
-      }
-    } catch (error) {
-      console.error('Error submitting form:', error);
-      setSubmitStatus('error');
-    } finally {
-      setIsSubmitting(false);
-      
-      // Clear status after 3 seconds
-      setTimeout(() => setSubmitStatus('idle'), 3000);
+    if (!form.name.trim() || !/\S+@\S+\.\S+/.test(form.email) || !form.message.trim()) {
+      setError('Please add your name, a valid email and a short message.');
+      return;
     }
+    setError('');
+    setStatus('sending');
+    const message = needs.length ? `[Needs: ${needs.join(', ')}]\n\n${form.message}` : form.message;
+    const { error: err } = await supabase.functions.invoke('send-contact-email', { body: { ...form, message } });
+    if (err) { console.error(err); setStatus('error'); return; }
+    setStatus('sent');
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  };
-
-  const socialLinks = [
-    {
-      name: 'GitHub',
-      icon: GithubLogo,
-      url: 'https://github.com',
-      color: 'hover:text-neon-blue'
-    },
-    {
-      name: 'LinkedIn',
-      icon: LinkedinLogo,
-      url: 'https://linkedin.com',
-      color: 'hover:text-neon-cyan'
-    },
-    {
-      name: 'Upwork',
-      icon: Briefcase,
-      url: 'https://upwork.com',
-      color: 'hover:text-neon-green'
-    },
-    {
-      name: 'OnlineJobsPH',
-      icon: Globe,
-      url: 'https://onlinejobs.ph',
-      color: 'hover:text-neon-orange'
-    },
-    {
-      name: 'Email',
-      icon: EnvelopeSimple,
-      url: 'mailto:mikaelgwapzi25@gmail.com',
-      color: 'hover:text-neon-purple'
-    }
-  ];
-
-  const contactInfo = [
-    {
-      icon: EnvelopeSimple,
-      title: 'Email',
-      value: 'mikaelgwapzi25@gmail.com',
-      color: 'text-neon-blue'
-    },
-    {
-      icon: MapPin,
-      title: 'Location',
-      value: 'Philippines',
-      color: 'text-neon-purple'
-    }
-  ];
+  const reset = () => { setForm({ name: '', email: '', message: '' }); setNeeds([]); setStatus('idle'); };
 
   return (
-    <section id="contact" ref={sectionRef} className="py-20 lg:py-32">
-      <div className="container mx-auto px-6">
-        <div ref={titleRef} className="text-center mb-16">
-          <h2 className="text-4xl lg:text-6xl font-extralight mb-6">
-            Let's <span className="gradient-text">Connect</span>
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Ready to transform your business with AI automation? 
-            Let's discuss how we can work together to achieve your goals.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
-          {/* Contact Form */}
-          <div ref={formRef}>
-            <div className="glass-card p-6 sm:p-8 rounded-2xl">
-              <h3 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-foreground">
-                Send Message
-              </h3>
-              
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-foreground mb-2">
-                    Your Name
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    className="input-glass w-full"
-                    placeholder="Enter your name"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="input-glass w-full"
-                    placeholder="Enter your email"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium text-foreground mb-2">
-                    Message
-                  </label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleInputChange}
-                    rows={6}
-                    className="input-glass w-full resize-none"
-                    placeholder="Tell me about your project..."
-                    required
-                  ></textarea>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="btn-neon w-full flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <span>
-                    {isSubmitting ? 'Sending...' : 'Send Message'}
-                  </span>
-                  <PaperPlaneTilt size={20} />
-                </button>
-                
-                {/* Status Messages */}
-                {submitStatus === 'success' && (
-                  <div className="text-green-400 text-sm text-center">
-                    Message sent successfully! I'll get back to you soon.
-                  </div>
-                )}
-                {submitStatus === 'error' && (
-                  <div className="text-red-400 text-sm text-center">
-                    Failed to send message. Please try again or email me directly.
-                  </div>
-                )}
-              </form>
+    <section id="contact" className="pb-20 md:pb-32">
+      <div className="max-w-[1200px] mx-auto px-6">
+        <div className="rounded-[28px] border border-[hsl(225,35%,15%)] bg-gradient-to-b from-[hsl(225,50%,7.5%)] to-[hsl(225,60%,4%)] p-7 md:p-16 grid lg:grid-cols-2 gap-9 lg:gap-16">
+          <div className="flex flex-col">
+            <div className={`${mono} text-xs tracking-[0.1em] uppercase text-[hsl(217,91%,68%)] mb-3.5`}>Contact</div>
+            <h2 className="text-[32px] md:text-5xl font-semibold tracking-[-0.03em] leading-[1.1] mb-5 [text-wrap:balance]">Let's find the hours your team is losing.</h2>
+            <p className="text-[17px] leading-relaxed text-[hsl(215,20.2%,70%)] mb-9 max-w-[440px]">Tell me what's slowing you down. I'll reply with a few concrete ideas — and an honest take on whether automation is worth it.</p>
+            <div className="flex flex-col gap-3 mt-auto">
+              <a href="mailto:mikaelgwapzi25@gmail.com" className="flex items-center gap-3.5 px-4 py-3.5 rounded-[14px] border border-[hsl(225,35%,15%)] bg-[hsl(225,45%,6%)] text-foreground hover:border-[hsl(217,60%,35%)] transition-colors">
+                <EnvelopeSimple size={20} className="text-[hsl(217,91%,68%)]" />
+                <div className="flex-1 min-w-0"><div className="text-xs text-[hsl(215,16%,55%)]">Email</div><div className="text-[15px] font-medium break-all">mikaelgwapzi25@gmail.com</div></div>
+              </a>
+              <a href="https://www.onlinejobs.ph/jobseekers/info/4412218" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3.5 px-4 py-3.5 rounded-[14px] border border-[hsl(225,35%,15%)] bg-[hsl(225,45%,6%)] text-foreground hover:border-[hsl(217,60%,35%)] transition-colors">
+                <Briefcase size={20} className="text-[hsl(217,91%,68%)]" />
+                <div className="flex-1"><div className="text-xs text-[hsl(215,16%,55%)]">Hire me on</div><div className="text-[15px] font-medium">OnlineJobs.ph profile</div></div>
+                <ArrowUpRight size={16} className="text-[hsl(215,16%,55%)]" />
+              </a>
+              <div className="flex items-center gap-2.5 text-sm text-[hsl(215,20.2%,66%)] px-1 py-1.5">
+                <span className="w-2 h-2 rounded-full bg-green-400" />Available for new projects · Philippines, working with US teams
+              </div>
             </div>
           </div>
 
-          {/* Contact Info */}
-          <div ref={infoRef} className="space-y-6 sm:space-y-8">
-            {/* Contact Details */}
-            <div className="glass-card p-6 sm:p-8 rounded-2xl">
-              <h3 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-foreground">
-                Get In Touch
-              </h3>
-              
-              <div className="space-y-6">
-                {contactInfo.map((info, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`p-3 glass-card rounded-xl ${info.color}`}>
-                      <info.icon size={24} />
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">{info.title}</p>
-                      <p className="text-foreground font-medium">{info.value}</p>
-                    </div>
+          <div className="p-6 md:p-8 rounded-[20px] bg-[hsl(225,45%,5%)] border border-[hsl(225,35%,14%)]">
+            {status === 'sent' ? (
+              <div className="min-h-[420px] flex flex-col items-center justify-center text-center gap-3.5">
+                <span className="w-14 h-14 rounded-full grid place-items-center bg-[hsla(142,70%,45%,0.14)] text-green-400"><Check size={26} weight="bold" /></span>
+                <div className="text-[22px] font-semibold">Message sent</div>
+                <p className="text-[15px] text-[hsl(215,20.2%,66%)] max-w-[300px] leading-relaxed">Thanks, {form.name.trim().split(' ')[0]}. I'll get back to you soon.</p>
+                <button onClick={reset} className="text-sm text-[hsl(217,91%,68%)] mt-2">Send another</button>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="flex flex-col gap-[18px]">
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  <label className={label}>Name<input value={form.name} onChange={set('name')} placeholder="Jane Smith" className={input} /></label>
+                  <label className={label}>Email<input type="email" value={form.email} onChange={set('email')} placeholder="jane@company.com" className={input} /></label>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-medium text-[hsl(215,20.2%,75%)]">What do you need?</span>
+                  <div className="flex flex-wrap gap-2">
+                    {NEEDS.map((n) => {
+                      const on = needs.includes(n);
+                      return (
+                        <button type="button" key={n} onClick={() => toggle(n)}
+                          className={`px-3.5 py-[9px] rounded-full text-[13px] font-medium border transition-colors ${on ? 'border-[hsl(217,91%,60%)] bg-[hsla(217,91%,60%,0.16)] text-[hsl(217,91%,78%)]' : 'border-[hsl(225,35%,18%)] text-[hsl(215,20.2%,72%)] hover:text-foreground'}`}>
+                          {n}
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Social Links */}
-            <div className="glass-card p-6 sm:p-8 rounded-2xl">
-              <h3 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-foreground">
-                Follow Me
-              </h3>
-              
-              <div className="flex flex-wrap gap-3 sm:gap-4">
-                {socialLinks.map((social, index) => (
-                  <a
-                    key={index}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`p-3 sm:p-4 glass-card rounded-xl text-muted-foreground ${social.color} transition-all duration-300 hover:scale-110 hover:shadow-neon flex-shrink-0`}
-                  >
-                    <social.icon size={20} className="sm:w-6 sm:h-6" />
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* Availability */}
-            <div className="glass-card p-6 sm:p-8 rounded-2xl">
-              <h3 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4 text-foreground">
-                Availability
-              </h3>
-              <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">
-                Currently available for new projects and collaborations.
-              </p>
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-sm text-green-400 font-medium">Available for hire</span>
-              </div>
-            </div>
+                </div>
+                <label className={label}>Message<textarea rows={5} value={form.message} onChange={set('message')} placeholder="What's eating up your team's time right now?" className={`${input} resize-y leading-normal`} /></label>
+                {error && <div className="text-[13px] text-red-400">{error}</div>}
+                {status === 'error' && <div className="text-[13px] text-red-400">Failed to send. Please try again or email me directly.</div>}
+                <button type="submit" disabled={status === 'sending'}
+                  className="px-5 py-[15px] rounded-xl bg-gradient-to-br from-[hsl(217,91%,58%)] to-[hsl(250,85%,62%)] font-semibold text-[15px] flex items-center justify-center gap-2.5 disabled:opacity-50 hover:opacity-90 transition-opacity">
+                  {status === 'sending' ? 'Sending…' : 'Send message'} <PaperPlaneTilt size={16} weight="bold" />
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>

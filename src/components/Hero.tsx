@@ -1,135 +1,71 @@
-import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ArrowDown } from 'phosphor-react';
-import FloatingOrbs from './FloatingOrbs';
+import { ArrowDown, TrendUp } from 'phosphor-react';
 
-const Hero = () => {
-  const heroRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
-  const subtitleRef = useRef<HTMLDivElement>(null);
-  const ctaRef = useRef<HTMLDivElement>(null);
-  const splineRef = useRef<HTMLDivElement>(null);
+const stats = [
+  { value: '50+', label: 'projects delivered' },
+  { value: '8 hrs', label: 'of reporting saved per client, weekly' },
+  { value: '3', label: 'HVAC companies on my systems in production' },
+];
 
-  useEffect(() => {
-    const tl = gsap.timeline({ delay: 0.5 });
-
-    // Animate elements in sequence
-    tl.fromTo(titleRef.current,
-      { opacity: 0, y: 50, filter: 'blur(10px)' },
-      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power2.out' }
-    )
-      .fromTo(subtitleRef.current,
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }, '-=0.5'
-      )
-      .fromTo(ctaRef.current,
-        { opacity: 0, scale: 0.8 },
-        { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)' }, '-=0.3'
-      )
-      .fromTo(splineRef.current,
-        { opacity: 0, x: 100 },
-        { opacity: 1, x: 0, duration: 1, ease: 'power2.out' }, '-=0.8'
-      );
-
-    return () => {
-      tl.kill();
-    };
-  }, []);
-
-  const scrollToAbout = () => {
-    const aboutSection = document.getElementById('about');
-    if (aboutSection) {
-      aboutSection.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  return (
-    <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      <FloatingOrbs />
-
-      <div ref={heroRef} className="container mx-auto px-6 z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-12 items-center">
-          {/* Left Content */}
-          <div className="text-center lg:text-left">
-            <div ref={titleRef}>
-              <div className="flex items-center gap-2 mb-4 justify-center lg:justify-start">
-                <span className="px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary rounded-full border border-primary/20 flex items-center gap-2">
-                  <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse flex-shrink-0"></span>
-                  <span className="hidden sm:inline">Automation & Integration Specialist @ Elevated HVAC Marketing</span>
-                  <span className="sm:hidden">@ Elevated HVAC Marketing</span>
-                </span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-extralight mb-4 sm:mb-6 leading-tight">
-                Hi, I'm{' '}
-                <span className="gradient-text neon-text font-light block sm:inline">
-                  MIKAEL U. TOLENTINO
-                </span>
-              </h1>
+const Hero = () => (
+  <section id="top" className="relative overflow-hidden">
+    <div className="absolute -top-60 -right-40 w-[720px] h-[720px] rounded-full pointer-events-none bg-[radial-gradient(closest-side,hsla(217,91%,60%,0.16),transparent)]" />
+    <div className="relative max-w-[1200px] mx-auto px-6 pt-14 pb-12 md:pt-24 md:pb-20 lg:pt-28 lg:pb-24 grid lg:grid-cols-2 gap-14 items-center">
+      <div>
+        <div className="inline-flex items-center gap-2.5 pl-2.5 pr-3.5 py-1.5 rounded-full border border-[hsl(225,35%,16%)] bg-[hsl(225,45%,6%)] text-[13px] text-[hsl(215,20.2%,75%)] mb-7">
+          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+          Taking new projects for 2027
+        </div>
+        <h1 className="text-[40px] sm:text-5xl lg:text-[68px] font-semibold leading-[1.04] tracking-[-0.035em] mb-6 [text-wrap:balance]">
+          I turn your busywork into{' '}
+          <span className="bg-gradient-to-br from-[hsl(217,91%,62%)] to-[hsl(271,91%,70%)] bg-clip-text text-transparent">systems that run themselves.</span>
+        </h1>
+        <p className="text-[17px] lg:text-[19px] leading-relaxed text-[hsl(215,20.2%,70%)] max-w-[540px] mb-9">
+          AI automation &amp; full-stack developer. I connect the tools you already use — CRMs, ad platforms, forms, sheets — so leads get captured, reports get sent and nothing falls through the cracks.
+        </p>
+        <div className="flex flex-wrap gap-3 mb-12">
+          <a href="#work" className="inline-flex items-center gap-2.5 px-6 py-[15px] rounded-xl bg-gradient-to-br from-[hsl(217,91%,58%)] to-[hsl(250,85%,62%)] text-foreground font-semibold text-[15px] hover:opacity-90 transition-opacity">
+            See case studies <ArrowDown size={16} weight="bold" />
+          </a>
+          <a href="#contact" className="inline-flex items-center px-6 py-[15px] rounded-xl border border-[hsl(225,35%,18%)] bg-[hsl(225,45%,6%)] text-foreground font-medium text-[15px] hover:bg-[hsl(225,45%,9%)] transition-colors">
+            Book a free strategy call
+          </a>
+        </div>
+        <div className="grid grid-cols-3 gap-5 max-w-[540px] pt-7 border-t border-[hsl(225,35%,12%)]">
+          {stats.map((s) => (
+            <div key={s.value}>
+              <div className="text-[28px] font-semibold tracking-[-0.03em]">{s.value}</div>
+              <div className="text-[13px] leading-snug text-[hsl(215,20.2%,62%)] mt-1">{s.label}</div>
             </div>
-
-            <div ref={subtitleRef}>
-              <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-light text-muted-foreground mb-3 sm:mb-4 leading-relaxed">
-                AI Automation Specialist • Full Stack Developer • Mobile Application Developer
-              </h2>
-              <p className="text-base sm:text-lg text-muted-foreground mb-4 sm:mb-6 max-w-2xl px-2 sm:px-0">
-                Transforming businesses through intelligent automation and no-code solutions.
-                I create systems that work seamlessly while you focus on what matters most.
-              </p>
-              <div className="flex flex-wrap gap-3 sm:gap-4 justify-center lg:justify-start mb-6 sm:mb-8 px-2 sm:px-0">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-                  <span>100% Client Satisfaction</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
-                  <span>50+ Projects Delivered</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></span>
-                  <span>24/7 Support Available</span>
-                </div>
-              </div>
-            </div>
-
-            <div ref={ctaRef} className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start px-4 sm:px-0">
-              <button
-                onClick={scrollToAbout}
-                className="btn-neon w-full sm:w-auto"
-              >
-                View Case Studies
-              </button>
-              <button
-                onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
-                className="glass-card px-6 sm:px-8 py-3 sm:py-4 rounded-xl font-medium text-foreground hover:text-primary transition-all duration-300 hover:scale-105 w-full sm:w-auto"
-              >
-                Book a Free Strategy Call
-              </button>
-            </div>
-            <p className="text-xs text-muted-foreground mt-4 text-center lg:text-left">
-              * Limited spots available for new clients this month
-            </p>
-          </div>
-
-          {/* Right Content - Spline 3D */}
-          <div ref={splineRef} className="relative hidden lg:block lg:h-[600px]">
-            <iframe
-              src='https://my.spline.design/robotfollowcursorforlandingpage-8PpQOYpCQ5Gd1H8U9nBe5t1O/'
-              frameBorder='0'
-              width='100%'
-              height='100%'
-              className="rounded-2xl"
-              loading="lazy"
-            />
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
-        <ArrowDown size={24} className="text-muted-foreground" />
+      <div className="relative pb-8">
+        <div className="rounded-[20px] border border-[hsl(225,35%,15%)] bg-[hsl(225,45%,6%)] p-2.5 shadow-[0_30px_80px_hsla(225,84%,1%,0.7)]">
+          <div className="flex items-center gap-1.5 px-1.5 pt-1 pb-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[hsl(225,25%,20%)]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[hsl(225,25%,20%)]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[hsl(225,25%,20%)]" />
+            <span className="ml-2.5 font-['JetBrains_Mono',monospace] text-[11px] text-[hsl(215,16%,50%)]">n8n · lead-generation-agent</span>
+          </div>
+          <img
+            src="/lovable-uploads/88ff6d3f-2d37-48d6-bac8-de7142c35e18.png"
+            alt="Lead Generation Agent workflow in n8n"
+            className="w-full aspect-[16/10] object-cover rounded-xl bg-[hsl(225,40%,9%)]"
+          />
+        </div>
+        <div className="absolute -left-3 bottom-0 flex items-center gap-3.5 px-[18px] py-3.5 rounded-[14px] bg-[hsl(225,45%,8%)] border border-[hsl(225,35%,18%)] shadow-[0_20px_40px_hsla(225,84%,1%,0.6)]">
+          <span className="w-10 h-10 rounded-[10px] bg-[hsla(142,70%,45%,0.14)] text-green-400 grid place-items-center">
+            <TrendUp size={20} weight="bold" />
+          </span>
+          <div>
+            <div className="text-lg font-semibold tracking-[-0.02em]">1,000+ leads / month</div>
+            <div className="text-xs text-[hsl(215,20.2%,62%)]">Lead Generation Agent · zero manual work</div>
+          </div>
+        </div>
       </div>
-    </section>
-  );
-};
+    </div>
+  </section>
+);
 
 export default Hero;
